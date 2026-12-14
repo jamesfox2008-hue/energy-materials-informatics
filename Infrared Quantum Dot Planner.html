@@ -1,0 +1,890 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Infrared Quantum Dot Planner</title>
+<meta name="claude:search" content="An interactive planner for infrared quantum dots. Choose to emit or detect light, set a target wavelength from 700 nm to 14 µm, and compare materials such as PbS, HgTe, InAs and silver chalcogenides by range, published results, RoHS status, cost and evidence stage, then design a detector with dark current versus temperature. Also called an infrared quantum dot calculator or material selector.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap">
+<style>
+/* Companion to the Perovskite Composition Planner: same palette and type (deep navy ink, amber accent, Source Serif + IBM Plex).
+   Emission is drawn in amber, detection in blue throughout. */
+:root {
+  --bg: #f4f6f5; --surface: #ffffff; --surface-2: #eef2f1; --ink: #12222b; --ink-2: #4a5b64; --ink-3: #74848c;
+  --line: #d6dddb; --accent: #b8650f; --accent-soft: #f7e6cf; --accent-ink: #7a3f05;
+  --det: #2c6aa0; --det-soft: #dce9f5; --det-ink: #1d4a73;
+  --good: #23704f; --good-soft: #dcefe5; --warn: #9a6200; --warn-soft: #f6ead0; --bad: #a83a26; --bad-soft: #f6dcd5;
+  --band: #e4ebea;
+  --font-display: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1d24; --surface: #16282f; --surface-2: #1c323b; --ink: #f1ede4; --ink-2: #a9bac1; --ink-3: #7f939b;
+    --line: #2a434e; --accent: #f0a04b; --accent-soft: #3a2b18; --accent-ink: #f6c48d;
+    --det: #7fb3e6; --det-soft: #1b3346; --det-ink: #b5d3f1;
+    --good: #63c99a; --good-soft: #17352a; --warn: #e9b456; --warn-soft: #382c14; --bad: #f08a72; --bad-soft: #3d221c;
+    --band: #203842; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1d24; --surface: #16282f; --surface-2: #1c323b; --ink: #f1ede4; --ink-2: #a9bac1; --ink-3: #7f939b;
+  --line: #2a434e; --accent: #f0a04b; --accent-soft: #3a2b18; --accent-ink: #f6c48d;
+  --det: #7fb3e6; --det-soft: #1b3346; --det-ink: #b5d3f1;
+  --good: #63c99a; --good-soft: #17352a; --warn: #e9b456; --warn-soft: #382c14; --bad: #f08a72; --bad-soft: #3d221c;
+  --band: #203842; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { margin: 0; text-wrap: balance; }
+h1 { font-family: var(--font-display); font-weight: 600; font-size: clamp(28px, 4vw, 40px); line-height: 1.1; letter-spacing: -0.01em; }
+h2 { font-family: var(--font-display); font-weight: 600; font-size: 22px; }
+h3 { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+p { margin: 0; }
+a { color: var(--accent-ink); }
+.muted { color: var(--ink-2); }
+.small { font-size: 13px; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+header.top { display: grid; gap: 10px; margin-bottom: 22px; }
+header.top .lead { max-width: 74ch; color: var(--ink-2); }
+header.top .sib { font-size: 13.5px; }
+.layout { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 22px; align-items: start; }
+@media (max-width: 880px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+.rail { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); display: grid; gap: 14px; }
+@media (max-width: 880px) { .rail { position: static; } }
+.panel, .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; min-width: 0; }
+.panel { display: grid; gap: 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font: 500 13px var(--font-body); border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.chip:hover { border-color: var(--accent); }
+.chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+.chip.role[data-role="detect"][aria-pressed="true"] { background: var(--det-soft); border-color: var(--det); color: var(--det-ink); }
+button:focus-visible, input:focus-visible, .chip:focus-visible, tr:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.readout { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.readout .big { font-family: var(--font-mono); font-size: 32px; font-weight: 500; line-height: 1; }
+.readout .sub { font-family: var(--font-mono); font-size: 14px; color: var(--ink-2); }
+input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; }
+.nm-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
+.nm-row input { width: 96px; font: 500 14px var(--font-mono); color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+.check { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; }
+.check input { margin-top: 3px; accent-color: var(--accent); }
+.results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 1080px) { .results { grid-template-columns: minmax(0, 1fr); } }
+.card { display: grid; gap: 12px; align-content: start; }
+.card.wide { grid-column: 1 / -1; }
+.card .head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+.pill.good { background: var(--good-soft); color: var(--good); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.pill.neutral { background: var(--surface-2); color: var(--ink-2); }
+.pill.det { background: var(--det-soft); color: var(--det-ink); }
+.kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; font-size: 14px; margin: 0; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; }
+@media (max-width: 560px) { .kv { grid-template-columns: minmax(0, 1fr); gap: 2px; } .kv dd { margin-bottom: 8px; } }
+.kv dd .mono { font-size: 13.5px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { font-size: 12.5px; border: 1px solid var(--line); border-radius: 6px; padding: 1px 8px; background: var(--surface-2); color: var(--ink-2); }
+.tag.on { border-color: var(--ink-3); color: var(--ink); background: var(--surface); font-weight: 500; }
+.note { font-size: 13px; color: var(--ink-2); }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: left; padding: 8px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { font-size: 12px; font-weight: 600; color: var(--ink-3); letter-spacing: 0.04em; text-transform: uppercase; }
+td.n, th.n { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+tbody tr { cursor: pointer; }
+tbody tr:hover td { background: var(--surface-2); }
+tbody tr.sel td { background: var(--accent-soft); }
+tbody tr.dim td { color: var(--ink-3); }
+tbody tr.dim td .mname { color: var(--ink-2); }
+.mname { font-family: var(--font-display); font-weight: 600; font-size: 16px; white-space: nowrap; }
+.mfull { display: block; font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+td.bar, th.bar-h { width: 30%; min-width: 170px; }
+td.best { min-width: 190px; }
+.axis { position: relative; height: 14px; font: 10.5px var(--font-mono); color: var(--ink-3); text-transform: none; letter-spacing: 0; font-weight: 400; }
+.axis span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+svg.rb { width: 100%; height: 26px; display: block; }
+svg.rb .bg { fill: var(--band); }
+svg.rb .emit { fill: var(--accent); }
+svg.rb .detect { fill: var(--det); }
+svg.rb .intra { fill: none; stroke: var(--det); stroke-width: 1.6; stroke-dasharray: 3 2; }
+svg.rb .tgt { stroke: var(--ink); stroke-width: 2; }
+.status { display: block; font-size: 12.5px; font-weight: 600; margin-top: 2px; }
+.stg { display: inline-block; font-size: 11.5px; font-weight: 600; border-radius: 999px; padding: 1px 8px; margin-top: 4px; }
+.stg.market { background: var(--good-soft); color: var(--good); } .stg.devices { background: var(--surface-2); color: var(--ink-2); }
+.stg.made { background: var(--warn-soft); color: var(--warn); } .stg.predicted { background: var(--bad-soft); color: var(--bad); }
+.status.in { color: var(--good); } .status.below { color: var(--det-ink); } .status.near { color: var(--warn); } .status.out { color: var(--ink-3); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 18px; height: 8px; border-radius: 2px; display: inline-block; }
+.legend i.e { background: var(--accent); } .legend i.d { background: var(--det); }
+.legend i.ib { border: 1.6px dashed var(--det); height: 9px; }
+.legend i.t { width: 2px; height: 14px; background: var(--ink); border-radius: 0; }
+.sel-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+@media (max-width: 760px) { .sel-grid { grid-template-columns: minmax(0, 1fr); } }
+.sel-title { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.sel-title .mname { font-size: 22px; }
+.sizebox { border-left: 3px solid var(--accent); padding: 4px 0 4px 12px; display: grid; gap: 4px; font-size: 13.5px; }
+.sizebox .v { font-family: var(--font-mono); font-size: 20px; color: var(--ink); }
+.ev { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ev li { display: grid; gap: 2px; border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; }
+.ev li.other { opacity: 0.75; }
+.ev .r { font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+.ev .r.emit { color: var(--accent-ink); } .ev .r.detect { color: var(--det-ink); }
+.ev .m { font-weight: 600; font-size: 14px; }
+.ev .d { font-size: 13px; color: var(--ink-2); }
+.ev .s { font-size: 12.5px; }
+.notelist { display: grid; gap: 6px; margin: 0; padding-left: 18px; font-size: 13px; color: var(--ink-2); }
+.elems { display: grid; gap: 10px; }
+.elem { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 10px; align-items: start; }
+.sym { font-family: var(--font-display); font-weight: 600; font-size: 18px; width: 36px; height: 36px; display: grid; place-items: center;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); }
+.elem p { font-size: 13.5px; }
+.costbig { font-family: var(--font-mono); font-size: 30px; font-weight: 500; line-height: 1; }
+.costbig small { font-size: 14px; color: var(--ink-2); margin-left: 4px; }
+footer { margin-top: 28px; display: grid; gap: 12px; font-size: 13px; color: var(--ink-2); max-width: 92ch; }
+footer h2 { font-size: 18px; color: var(--ink); }
+footer ul, footer ol { margin: 0; padding-left: 18px; display: grid; gap: 5px; }
+.formula { font-family: var(--font-mono); font-size: 12.5px; background: var(--surface-2); border-radius: 4px; padding: 1px 5px; color: var(--ink); overflow-wrap: anywhere; }
+footer > * { min-width: 0; }
+/* Design a device */
+.dz-grid { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 22px; align-items: start; }
+@media (max-width: 860px) { .dz-grid { grid-template-columns: minmax(0, 1fr); } }
+.dz-controls { display: grid; gap: 14px; }
+.ctl { display: grid; gap: 4px; }
+.ctl-h { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font-size: 13px; color: var(--ink-2); }
+.ctl-h output { font-family: var(--font-mono); font-size: 13px; color: var(--ink); white-space: nowrap; }
+.ctl-n { font-size: 12.5px; color: var(--ink-2); }
+.asm { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--warn); margin-left: 6px; }
+.asm.src { color: var(--good); }
+.asm.you { color: var(--ink-3); }
+select.dz { width: 100%; font: 500 14px var(--font-body); color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+button.link { justify-self: start; font: 500 12.5px var(--font-body); color: var(--accent-ink); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.dz-out { display: grid; gap: 12px; min-width: 0; }
+.chartwrap { overflow-x: auto; }
+svg.dc { width: 100%; min-width: 440px; height: auto; display: block; }
+svg.dc .grid { stroke: var(--line); stroke-width: 1; }
+svg.dc .axis-t { font: 11px var(--font-mono); fill: var(--ink-3); }
+svg.dc .axis-l { font: 600 11.5px var(--font-body); fill: var(--ink-2); }
+svg.dc .dark { fill: none; stroke: var(--ink); stroke-width: 2.2; }
+svg.dc .photo { stroke: var(--det); stroke-width: 2; stroke-dasharray: 6 4; }
+svg.dc .bkg { stroke: var(--det); stroke-width: 1.2; stroke-dasharray: 2 3; opacity: 0.8; }
+svg.dc .hot { fill: var(--bad-soft); opacity: 0.7; }
+svg.dc .lim { stroke: var(--warn); stroke-width: 1.6; }
+svg.dc .lim-t { font: 600 11px var(--font-body); fill: var(--warn); }
+svg.dc .tmax { stroke: var(--good); stroke-width: 1.4; stroke-dasharray: 3 3; }
+svg.dc .tmax-t { font: 600 11px var(--font-body); fill: var(--good); }
+svg.dc .mk { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+svg.dc .hot-t { font: 11px var(--font-body); fill: var(--bad); }
+.dc-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--ink-2); }
+.dc-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.dc-legend i { display: inline-block; width: 20px; height: 0; border-top: 2.2px solid var(--ink); }
+.dc-legend i.p { border-top: 2px dashed var(--det); }
+.dc-legend i.b { border-top: 1.4px dotted var(--det); }
+.dc-legend i.h { height: 10px; border: 0; background: var(--bad-soft); }
+.dc-legend i.l { width: 0; height: 12px; border-top: 0; border-left: 1.6px solid var(--warn); }
+.uses { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 760px) { .uses { grid-template-columns: minmax(0, 1fr); } }
+.use { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 6px; align-content: start; }
+.use.good { border-color: var(--good); }
+.use .uh { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.use .un { font-weight: 600; font-size: 14.5px; }
+.use .uw { font-size: 12.5px; color: var(--ink-2); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px; }
+.ck { font-size: 12px; border-radius: 6px; padding: 1px 7px; border: 1px solid var(--line); }
+.ck.ok { color: var(--good); border-color: var(--good); }
+.ck.no { color: var(--bad); border-color: var(--bad); }
+.ck.q { color: var(--warn); border-color: var(--warn); }
+details.lever { font-size: 12.5px; color: var(--ink-2); }
+details.lever summary { cursor: pointer; display: flex; gap: 6px; align-items: center; list-style: none; }
+details.lever summary::-webkit-details-marker { display: none; }
+details.lever summary::after { content: "How to change it ▸"; color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; }
+details.lever[open] summary::after { content: "How to change it ▾"; }
+details.lever .lv { margin-top: 6px; display: grid; gap: 4px; border-left: 2px solid var(--line); padding-left: 10px; }
+.kind { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; border-radius: 4px; padding: 0 6px; border: 1px solid var(--line); color: var(--ink-2); }
+.kind.k-size { color: var(--accent-ink); border-color: var(--accent); }
+.kind.k-eng { color: var(--det-ink); border-color: var(--det); }
+.kind.k-mat { color: var(--bad); border-color: var(--bad); }
+.kind.k-sys { color: var(--ink-2); }
+.wt { display: grid; gap: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; background: var(--surface-2); }
+.wt h4 { margin: 0; font-size: 13.5px; }
+.wt table { font-size: 13px; }
+.wt td, .wt th { padding: 6px 6px; background: transparent; }
+.wt tbody tr { cursor: default; }
+.wt tbody tr:hover td { background: transparent; }
+button.apply { font: 600 12px var(--font-body); color: var(--accent-ink); background: var(--surface); border: 1px solid var(--accent); border-radius: 6px; padding: 2px 8px; cursor: pointer; white-space: nowrap; }
+button.apply:disabled { opacity: 0.45; cursor: default; border-color: var(--line); color: var(--ink-3); }
+.ok-t { color: var(--good); } .no-t { color: var(--bad); } .q-t { color: var(--warn); }
+details.other summary { cursor: pointer; font-size: 13.5px; font-weight: 600; }
+details.other[open] summary { margin-bottom: 10px; }
+[hidden] { display: none !important; }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <h3>Energy Materials Informatics · Companion tool</h3>
+    <h1>Infrared Quantum Dot Planner</h1>
+    <p class="lead">Pick a wavelength and whether you need to emit it or detect it. The planner shows which colloidal quantum dots reach it, how they have performed in published work, roughly what size of dot you'd need, and what each one costs and contains.</p>
+    <p class="sib">Sibling tool: <a href="https://jamesfox2008-hue.github.io/energy-materials-informatics/Perovskite_Composition_Planner.html" target="_blank" rel="noopener">Perovskite Composition Planner</a> for solar absorbers. Perovskites stop near 1,000 nm, so longer-wavelength work moves to quantum dots, where size sets the wavelength.</p>
+  </header>
+
+  <div class="layout">
+    <aside class="rail">
+      <div class="panel">
+        <h3>I need to</h3>
+        <div class="chips" role="group" aria-label="Role">
+          <button class="chip role" type="button" data-role="emit" aria-pressed="true">Emit light</button>
+          <button class="chip role" type="button" data-role="detect" aria-pressed="false">Detect light</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Target wavelength</h3>
+        <div class="readout"><span class="big" id="nm-big"></span><span class="sub" id="ev-sub"></span></div>
+        <label class="sr-only" for="nm-slider" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Target wavelength</label>
+        <input type="range" id="nm-slider" min="0" max="1000" step="1" aria-label="Target wavelength, log scale from 800 nm to 12 micrometres">
+        <div class="nm-row"><label for="nm-input">Exact value</label><input id="nm-input" type="number" min="700" max="14000" step="1" inputmode="numeric"><span>nm</span></div>
+        <div class="chips" id="presets" role="group" aria-label="Common targets"></div>
+      </div>
+      <div class="panel">
+        <label class="check"><input type="checkbox" id="hmf"> <span>Heavy-metal-free only<span class="muted small"> (no lead, mercury or cadmium, so RoHS-compliant)</span></span></label>
+      </div>
+    </aside>
+
+    <main class="results" aria-live="polite">
+      <article class="card" id="card-target">
+        <div class="head"><h3>Your target</h3><span class="pill neutral" id="t-pill"></span></div>
+        <dl class="kv" id="t-kv"></dl>
+        <div class="tags" id="t-bands"></div>
+        <p class="note" id="t-note"></p>
+      </article>
+
+      <article class="card" id="card-phys">
+        <div class="head"><h3 id="phys-h">The physics at this wavelength</h3></div>
+        <dl class="kv" id="phys-kv"></dl>
+        <p class="note" id="phys-note"></p>
+      </article>
+
+      <article class="card wide" id="card-mats">
+        <div class="head"><h3>Materials that reach it</h3><span class="pill neutral" id="m-pill"></span></div>
+        <div class="legend"><span><i class="e"></i>emission range</span><span><i class="d"></i>detection range (interband cutoff)</span><span><i class="ib"></i>intraband detection</span><span><i class="t"></i>your target</span></div>
+        <div class="tablewrap"><table>
+          <thead><tr><th>Material</th><th class="bar-h"><div class="axis" id="axis" aria-hidden="true"></div></th><th id="best-h">Best published result</th><th>RoHS</th><th class="n">Elements</th></tr></thead>
+          <tbody id="m-rows"></tbody>
+        </table></div>
+        <p class="note">Click a row for details. Ranges are what published work has shown, not hard physical limits.</p>
+      </article>
+
+      <article class="card wide" id="card-sel">
+        <div class="head"><div class="sel-title"><span class="mname" id="s-name"></span><span class="muted" id="s-full"></span></div><span class="pill" id="s-pill"></span></div>
+        <div class="sel-grid">
+          <div style="display:grid;gap:12px;align-content:start">
+            <p id="s-range" class="small"></p>
+            <div class="sizebox" id="s-size"></div>
+            <ul class="notelist" id="s-notes"></ul>
+          </div>
+          <div style="display:grid;gap:8px;align-content:start">
+            <h3>Published results</h3>
+            <ul class="ev" id="s-ev"></ul>
+          </div>
+        </div>
+      </article>
+
+      <article class="card wide" id="card-design">
+        <div class="head"><h3>Design a device</h3><span class="pill" id="dz-pill"></span></div>
+        <p class="small muted">Build a device from the selected material and tune it. Each setting is tagged by what controls it: <span class="kind k-size">Dot size</span> chosen in synthesis, <span class="kind k-eng">Engineered</span> improved by surface chemistry and device design, <span class="kind k-sys">System choice</span> set by how you build and use the system. <b>What it would take</b> works backwards from a goal. Labels show where each value comes from: <span class="asm src">published</span> from the cards above, <span class="asm">assumed</span> a starting guess for you to change, <span class="asm you">your value</span> once you move it.</p>
+        <div class="dz-grid">
+          <div class="dz-controls">
+            <div class="ctl"><label class="ctl-h" for="dz-mat"><span>Material</span></label><select class="dz" id="dz-mat"></select></div>
+            <div class="ctl"><div class="ctl-h"><span id="dz-edge-l">Band edge</span><output id="dz-edge-o"></output></div>
+              <input type="range" id="dz-edge" min="0" max="1000" step="1" aria-label="Band edge">
+              <div class="ctl-n" id="dz-size"></div>
+              <div class="ctl-n" id="dz-stage"></div>
+              <button class="link" type="button" id="dz-match">Match my target wavelength</button>
+              <details class="lever"><summary><span class="kind k-size">Dot size</span></summary><div class="lv" id="dz-lv-edge"></div></details></div>
+            <div class="ctl"><div class="ctl-h"><span>Operating temperature</span><output id="dz-T-o"></output></div>
+              <input type="range" id="dz-T" min="40" max="480" step="1" aria-label="Operating temperature in kelvin">
+              <details class="lever"><summary><span class="kind k-sys">System choice</span></summary><div class="lv" id="dz-lv-T"></div></details></div>
+            <div class="det-only ctl"><div class="ctl-h"><span>Quantum efficiency (EQE)<span class="asm" id="dz-eqe-a"></span></span><output id="dz-eqe-o"></output></div>
+              <input type="range" id="dz-eqe" min="1" max="100" step="1" aria-label="External quantum efficiency">
+              <details class="lever"><summary><span class="kind k-eng">Engineered</span></summary><div class="lv" id="dz-lv-eqe"></div></details></div>
+            <div class="ctl"><div class="ctl-h"><span>Radiative efficiency (ERE)<span class="asm" id="dz-ere-a"></span></span><output id="dz-ere-o"></output></div>
+              <input type="range" id="dz-ere" min="-8" max="0" step="0.5" aria-label="External radiative efficiency, log scale">
+              <div class="ctl-n" id="dz-ere-n">1 is the physical limit. Each factor of 10 lower multiplies dark current by 10.</div>
+              <details class="lever"><summary><span class="kind k-eng">Engineered</span></summary><div class="lv" id="dz-lv-ere"></div></details></div>
+            <div class="det-only ctl"><label class="ctl-h" for="dz-fov"><span>Optics (sets the room-temperature background)<span class="asm" id="dz-fov-a"></span></span></label>
+              <select class="dz" id="dz-fov"><option value="0">Bare detector, full hemisphere</option><option value="1">f/1 lens</option><option value="2">f/2 lens</option><option value="4">f/4 lens</option></select>
+              <details class="lever"><summary><span class="kind k-sys">System choice</span></summary><div class="lv" id="dz-lv-fov"></div></details></div>
+            <div class="det-only ctl"><div class="ctl-h"><span>Signal at your target<span class="asm" id="dz-irr-a"></span></span><output id="dz-irr-o"></output></div>
+              <input type="range" id="dz-irr" min="-4" max="3" step="0.1" aria-label="Signal irradiance, log scale">
+              <details class="lever"><summary><span class="kind k-sys">System choice</span></summary><div class="lv" id="dz-lv-irr"></div></details></div>
+            <div class="det-only ctl"><div class="ctl-h"><span>Response time<span class="asm" id="dz-tr-a"></span></span><output id="dz-tr-o"></output></div>
+              <input type="range" id="dz-tr" min="-10" max="-2" step="0.1" aria-label="Response time, log scale">
+              <details class="lever"><summary><span class="kind k-eng">Engineered</span></summary><div class="lv" id="dz-lv-tr"></div></details></div>
+            <div class="emit-only ctl"><div class="ctl-h"><span>Photoluminescence quantum yield<span class="asm" id="dz-plqy-a"></span></span><output id="dz-plqy-o"></output></div>
+              <input type="range" id="dz-plqy" min="1" max="100" step="1" aria-label="Photoluminescence quantum yield">
+              <details class="lever"><summary><span class="kind k-eng">Engineered</span></summary><div class="lv" id="dz-lv-plqy"></div></details></div>
+          </div>
+          <div class="dz-out">
+            <div class="det-only" style="display:grid;gap:8px">
+              <div class="chartwrap"><svg class="dc" id="dz-chart" viewBox="0 0 640 300" role="img" aria-label="Dark current versus temperature"></svg></div>
+              <div class="dc-legend"><span><i></i>dark current</span><span><i class="p"></i>photocurrent (signal + background)</span><span><i class="b"></i>background alone</span><span><i class="h"></i>dark current dominates</span><span><i class="l"></i>material phase change</span></div>
+            </div>
+            <dl class="kv" id="dz-kv"></dl>
+            <div class="wt" id="dz-wt"></div>
+            <p class="note" id="dz-note"></p>
+          </div>
+        </div>
+        <h3>Optimal uses for this design</h3>
+        <ul class="uses" id="dz-uses"></ul>
+        <details class="other" id="dz-other-d"><summary id="dz-other-s">Other uses and why they don't fit</summary><ul class="uses" id="dz-uses-other"></ul></details>
+      </article>
+
+      <article class="card" id="card-reg">
+        <div class="head"><h3>Regulation and toxicity</h3><span class="pill" id="r-pill"></span></div>
+        <div class="elems" id="r-list"></div>
+      </article>
+
+      <article class="card" id="card-cost">
+        <div class="head"><h3>Raw materials and supply</h3></div>
+        <div class="costbig" id="c-val"></div>
+        <p class="small muted" id="c-sub"></p>
+        <div class="tablewrap"><table>
+          <thead><tr><th>Element</th><th class="n">2025 price</th><th>Top producer</th><th>Export controls</th></tr></thead>
+          <tbody id="c-rows"></tbody>
+        </table></div>
+      </article>
+
+      <article class="card wide" id="card-space">
+        <div class="head"><h3>Space and radiation</h3><span class="pill warn">Thin evidence</span></div>
+        <p class="small">Links between satellites, and to the ground, run through trapped protons and electrons and cosmic-ray heavy ions. Published radiation tests on <b>infrared</b> colloidal dots are scarce, and this planner lists none for the seven materials above yet.</p>
+        <p class="small">The closest data point: “giant” CdSe/CdS dots, visible-light emitters, lost photoluminescence steadily under 1.5 and 10 keV protons up to 10¹⁷ per cm², with lifetimes falling from 66.6 ns to 54–57 ns at 5×10¹⁵ per cm². Device photocurrent rose 50–100%. Those proton energies are far below the MeV protons found in orbit, so they show the kind of change to look for, not a qualification (<a href="https://arts.units.it/bitstream/11368/3046167/3/Adv%2BFunct%2BMaterials%2B-%2B2019%2B-%2BWang%2B-%2BEnhanced%2BPhotocurrent%2BGeneration%2Bin%2BProton%E2%80%90Irradiated%2BGiant%2BCdSe%2BCdS%2BCore%2BShell-Post_print.pdf" target="_blank" rel="noopener">Wang et al., Adv. Funct. Mater. 2019</a>).</p>
+        <p class="note">For laser links the payoff is speed: NASA's Laser Communications Relay Demonstration sends test data over infrared laser links at up to 1.2 Gb/s (<a href="https://www.ll.mit.edu/r-d/projects/laser-communications-relay-demonstration" target="_blank" rel="noopener">MIT Lincoln Laboratory</a>).</p>
+      </article>
+    </main>
+  </div>
+
+  <footer>
+    <h2>How the planner works</h2>
+    <ul>
+      <li><b>Ranges.</b> Each material's emission and detection ranges come from the published work in its card, never from a model. An interband detector responds to every wavelength shorter than its cutoff, so a target below the range still counts as "responds", but a cutoff far beyond the target lets in extra thermal noise. Intraband detectors respond only near their absorption peak.</li>
+      <li><b>Dot size, PbS.</b> The published sizing curve of Moreels et al. (2009), <span class="formula">E = 0.41 + 1/(0.0252 d² + 0.283 d)</span> with E in eV and d in nm, fitted for 3.9–13.3 nm dots, inverted for d. It gives the size whose first absorption peak sits at the target; emission sits slightly to the red.</li>
+      <li><b>Dot size, Ag₂Se and HgTe (a model).</b> Neither has a published sizing curve, so the planner uses a confinement model, <span class="formula">E(d) = E<sub>bulk</sub> + C / dⁿ</span>, anchored on one published size–energy pair. The exponent n runs from 1, typical of narrow-gap materials with strongly curved bands such as the lead salts, to 2, the textbook effective-mass result. Its range, and the spread in reported bulk gaps, become the size range shown. Anchors and bulk gaps: Ag₂Se, 2.7 nm absorbing at 1.093 eV, bulk gap 0.15 eV with reported values of 0.02–0.22 eV; HgTe, about 10 nm responding to about 5 µm, bulk gap −0.27 to −0.30 eV because it is a semimetal. <span id="val-text"></span></li>
+      <li><b>Ideal responsivity.</b> A detector that turns every photon into one electron gives <span class="formula">R = λ / 1239.84</span> A/W with λ in nm. Real detectors deliver R × EQE.</li>
+      <li><b>Thermal noise (rough).</b> Thermally generated carriers in a semiconductor scale as <span class="formula">exp(−E / 2kT)</span>. Comparing exponents with a 1,550 nm detector at 300 K gives the factor shown and the temperature at which the exponents match, <span class="formula">T = 300 K × E / E<sub>1550</sub></span>. It ignores prefactors and device design, so read it as an order of magnitude.</li>
+      <li><b>Photon flux.</b> <span class="formula">N = P λ / (h c)</span>, about 5.03×10¹² photons per second per mW per nm of wavelength.</li>
+      <li><b>Dark current (detailed balance).</b> Any material at temperature T glows at the wavelengths it absorbs. That thermal emission sets the lowest possible dark current, <span class="formula">J<sub>rad</sub>(T) = q · Φ<sub>bb</sub>(λ &lt; λ<sub>c</sub>, T)</span>: the blackbody photon flux into a hemisphere above the band edge, assuming full absorption there. Real devices lose most excitations without light, so <span class="formula">J<sub>dark</sub> = J<sub>rad</sub> / ERE</span>, where ERE is the external radiative efficiency (1 at the limit). A film's ERE can't exceed its photoluminescence quantum yield times the share of light that escapes, so bright emitters make quiet detectors. In this model the material enters through its band edge; its EQE, speed and temperature limits enter separately. It leaves out leakage and tunnelling currents, which often dominate real quantum-dot devices; a lower ERE stands in for them.</li>
+      <li><b>Photocurrent and the warmest useful temperature.</b> Background: a 300 K scene seen through the chosen optics, <span class="formula">J<sub>bkg</sub> = q · EQE · Φ<sub>bb</sub>(λ &lt; λ<sub>c</sub>, 300 K) / (4F² + 1)</span>. Signal: the irradiance you set, at your target wavelength. The warmest useful temperature is where dark current equals signal plus background photocurrent; above it, the detector's own noise dominates. Detectivity assumes shot noise, <span class="formula">D* = R / √(2q (J<sub>dark</sub> + J<sub>photo</sub>))</span>. Bandwidth is <span class="formula">0.35 / rise time</span>, and on-off data rates reach roughly twice the bandwidth.</li>
+      <li><b>Material limits.</b> The silver compounds change crystal structure on heating, to forms where silver ions move freely: Ag₂Se near 130 °C, Ag₂Te near 420 K and Ag₂S at 452 K. The planner marks these as upper limits. Quantum-dot films can fail sooner, as ligands come off, but published limits for that are not in this planner.</li>
+      <li><b>What it would take.</b> Dark current scales as 1/ERE, and photocurrent (signal and background) scales with EQE, so the gap between them at a goal temperature gives the ERE or EQE needed directly; the signal needed is the dark current minus the background, scaled from your setting. ERE can't exceed 1 and EQE can't exceed 100% without gain, so the table marks those as impossible. The same ERE sets an LED's best-case efficiency (reciprocity).</li>
+      <li><b>Optimal uses.</b> Each application lists typical wavelengths, the speed it needs, whether RoHS or low toxicity matters, and how much cooling it tolerates (uncooled means the device works at 295 K, thermoelectric cooling reaches about 200 K, cryogenic coolers reach 77 K). A design fits when it meets all four. Application values are typical, not specifications.</li>
+      <li><b>Raw elements.</b> Mass-weighted 2025 prices from USGS Mineral Commodity Summaries 2026, by the formula shown. Sulfur and phosphorus are not priced. At lab scale the solvents, ligands and precursors cost far more than the elements; the number is for comparing materials.</li>
+      <li><b>Evidence stage (new in 1.3).</b> Each published range carries a stage, as in the sibling perovskite planner. <i>On the market</i>: sold in products (PbS detectors, in short-wave infrared cameras). <i>Shown in devices</i>: working research detectors, image sensors or, for emitters, use in imaging. <i>Made, no device listed</i>: the dots and their optical properties are published, but no device is in this planner. <i>Predicted only</i>: a target or band edge just beyond published ranges, where only the planner's models speak. Stages describe the published record, not what the material could do.</li>
+      <li><b>Bands and detectors.</b> Telecom bands follow ITU-T conventions. Atmospheric windows and detector ranges are typical values, not specifications.</li>
+      <li><b>Out of scope.</b> PbSe, InSb, HgSe, HgCdTe and cadmium-based dots, epitaxial (grown-on-wafer) quantum dots, emission linewidth, thermal quenching of emission, leakage paths in real devices and lifetime under operation. Only published results are included.</li>
+    </ul>
+    <h2>Sources</h2>
+    <ol id="src-list"></ol>
+    <p>Part of <a href="https://github.com/jamesfox2008-hue/energy-materials-informatics" target="_blank" rel="noopener">github.com/jamesfox2008-hue/energy-materials-informatics</a>. Built by James Fox. Version 1.3, December 2026.</p>
+  </footer>
+</div>
+
+<script type="application/json" id="ir-data">{"sources":{"jacs2021":{"short":"JACS 2021","label":"Colloidal alloyed quantum dots with enhanced photoluminescence quantum yield in the NIR-II window, J. Am. Chem. Soc. (2021)","url":"https://pesquisa.bvsalud.org/ses/resource/es/mdl-33543937"},"nanores2022":{"short":"Nano Res. 2022","label":"AgAuSe quantum dots with 87.2% PLQY: effect of capping-ligand chain length, Nano Research (2022)","url":"https://sciopen.com/article/10.1007/s12274-022-4417-0"},"paul2025":{"short":"Paul, …, Sahu 2025","label":"Paul, Li, Li, Kywe, Vataj & Sahu, Heavy metal free Ag₂Se quantum dot inks for near to short-wave infrared detection, ACS Appl. Mater. Interfaces 17, 53735 (2025)","url":"https://pubs.acs.org/doi/10.1021/acsami.5c12011"},"sahu2012":{"short":"Sahu et al. 2012","label":"Sahu, Khare, Deng & Norris, Quantum confinement in silver selenide semiconductor nanocrystals, Chem. Commun. 48, 5458 (2012), supporting information","url":"https://www.rsc.org/suppdata/cc/c2/c2cc30539a/c2cc30539a.pdf"},"hafiz2019":{"short":"Hafiz, …, Sahu, Ko 2019","label":"Hafiz, Scimeca, Zhao, Paredes, Sahu & Ko, Silver selenide colloidal quantum dots for mid-wavelength infrared photodetection, ACS Appl. Nano Mater. 2, 1631 (2019)","url":"https://digitalcommons.njit.edu/fac_pubs/7719"},"mahfuz2023":{"short":"Al Mahfuz et al. 2023","label":"Al Mahfuz, Park, Islam & Ko, Colloidal Ag₂Se intraband quantum dots, Chem. Commun. 59, 10722 (2023)","url":"https://digitalcommons.njit.edu/fac_pubs/1521"},"agreview2024":{"short":"Nano Res. review 2024","label":"NIR-II silver-based quantum dots: synthesis and applications, Nano Research (2024), citing Liu et al. (2021) and Zhang et al. (2021)","url":"https://link.springer.com/article/10.1007/s12274-024-6977-7"},"natcomm2026":{"short":"Nat. Commun. 2026","label":"Non-toxic silver telluride colloidal quantum dot mid-infrared photodetector, Nature Communications (2026)","url":"https://www.nature.com/articles/s41467-026-71374-3"},"tracz2026":{"short":"Tracz et al. 2026","label":"Tracz et al., Near-infrared fluorescent Ag₂S quantum dots stabilized by penicillamine enantiomers, J. Mater. Chem. C (2026), Table 3 and introduction","url":"https://pubs.rsc.org/en/content/articlehtml/2026/tc/d5tc04053a"},"ortega2020":{"short":"Ortega-Rodríguez et al. 2020","label":"Ortega-Rodríguez et al., 10-fold quantum yield improvement of Ag₂S nanoparticles by fine compositional tuning, ACS Appl. Mater. Interfaces (2020)","url":"https://zenodo.org/record/3906495"},"leemans2022":{"short":"Leemans et al. 2022","label":"Leemans et al., Colloidal III–V quantum dot photodiodes for short-wave infrared photodetection, Advanced Science 9 (2022)","url":"https://doaj.org/article/775e4a26426e4ca9b8f93633e085161f"},"inasimager":{"short":"InAs image sensors (PMC)","label":"Wide-dynamic-range lead-free SWIR image sensors based on InAs thin-film quantum-dot photodiodes (PMC)","url":"https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12694476/"},"moreels2009":{"short":"Moreels et al. 2009","label":"Moreels et al., Size-dependent optical properties of colloidal PbS quantum dots, ACS Nano 3, 3023 (2009)","url":"https://core.ac.uk/download/55838317.pdf"},"tang2010":{"short":"Tang et al. 2010","label":"Tang et al., Quantum dot photovoltaics in the extreme quantum confinement regime: the surface-chemical origins of exceptional air- and light-stability, ACS Nano (2010)","url":"https://light.utoronto.ca/wp-content/uploads/2023/01/jiang_acs_nano_published_with_vol_numbers.pdf"},"keuleyan2011":{"short":"Keuleyan et al. 2011","label":"Keuleyan, Lhuillier, Brajuskovic & Guyot-Sionnest, Mid-infrared HgTe colloidal quantum dot photodetectors, Nature Photonics 5, 489 (2011)","url":"https://www.nature.com/articles/nphoton.2011.142.pdf"},"lhuillier2017":{"short":"Lhuillier 2017","label":"Lhuillier, Optoelectronics of confined semiconductors: the case of colloidal nanocrystals and their application to photodetection (2017)","url":"https://arxiv.org/pdf/1706.02837"},"hgte_gap":{"short":"HgTe gap, arXiv 2018","label":"Semi-metals as potential thermoelectric materials: case of HgTe (2018), giving experimental Γ₆–Γ₈ gaps of −0.29 and −0.30 eV","url":"https://arxiv.org/pdf/1801.04324"},"ag2se_gap":{"short":"Ag₂Se (Wikipedia)","label":"Silver(I) selenide (Wikipedia): band gap 0.15 eV, reported values 0.02–0.22 eV; phase change near 130 °C","url":"https://en.wikipedia.org/wiki/Silver(I)_selenide"},"jung2012":{"short":"Jung et al. 2012","label":"Jung, Kurosaki, Ohishi, Muta & Yamanaka, Effect of phase transition on the thermoelectric properties of Ag₂Te, Materials Transactions 53, 1216 (2012)","url":"https://www.jstage.jst.go.jp/article/matertrans/53/7/53_E-M2012815/_article"},"sshade":{"short":"SSHADE","label":"SSHADE solid-spectroscopy database: synthetic Ag₂S, acanthite to argentite at 452 K","url":"https://www.sshade.eu/data/solid/SOLID_synthetic_Ag2S"},"ackerman2018":{"short":"Ackerman et al. 2018","label":"Ackerman, Tang & Guyot-Sionnest, Fast and sensitive colloidal quantum dot mid-wave infrared photodetectors, ACS Nano 12, 7264 (2018)","url":"https://pure.bit.edu.cn/en/publications/fast-and-sensitive-colloidal-quantum-dot-mid-wave-infrared-photod"},"tang2018":{"short":"Tang et al. 2018","label":"Tang, Ackerman & Guyot-Sionnest, Thermal imaging with plasmon resonance enhanced HgTe colloidal quantum dot photovoltaic devices, ACS Nano 12, 7362 (2018)","url":"https://pure.bit.edu.cn/en/publications/thermal-imaging-with-plasmon-resonance-enhanced-hgte-colloidal-qu"},"rau2007":{"short":"Rau 2007 (reciprocity)","label":"Rau, Reciprocity relation between photovoltaic quantum efficiency and electroluminescent emission of solar cells, Phys. Rev. B 76, 085303 (2007), summarized in Reciprocity (optoelectronic), Wikipedia","url":"https://en.wikipedia.org/wiki/Reciprocity_(optoelectronic)"},"usgs2026":{"short":"USGS 2026","label":"U.S. Geological Survey, Mineral Commodity Summaries 2026","url":"https://pubs.usgs.gov/publication/mcs2026"},"usgsgold":{"short":"USGS 2026: gold","label":"USGS Mineral Commodity Summaries 2026: Gold","url":"https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-gold.pdf"},"usgsarsenic":{"short":"USGS 2026: arsenic","label":"USGS Mineral Commodity Summaries 2026: Arsenic","url":"https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-arsenic.pdf"},"swirvision2018":{"short":"SWIR Vision Systems 2018","label":"SWIR Vision Systems aims quantum-dot cameras at industrial imaging, optics.org (30 March 2018)","url":"https://optics.org/news/swir-vision-systems-aims-quantum-dot-cameras-at-industrial-imaging"},"emberion":{"short":"Emberion cameras","label":"Quantum dot-based infrared cameras by Emberion: enabling single-sensor, multi-wavelength vision, Wevolver","url":"https://www.wevolver.com/article/quantum-dot-based-infrared-cameras-by-emberion-enabling-single-sensor-multi-wavelength-vision"},"imec2024":{"short":"imec 2024","label":"imec group launches SWIR sensor with lead-free quantum dot photodiodes, optics.org (18 December 2024)","url":"https://optics.org/news/imec-group-launches-swir-sensor-with-lead-free-quantum-dot-photodiodes"}},"materials":[{"id":"AgAuSe","name":"AgAuSe","full":"silver gold selenide","hmf":true,"elements":{"Ag":1,"Au":1,"Se":1},"formula_note":"Priced as AgAuSe (1:1:1). Gold-poorer alloys such as Ag₃AuSe₂ cost proportionally less.","ranges":[{"role":"emit","kind":"interband","lo":820,"hi":1170,"label":"Emission tuned 820–1,170 nm","src":"jacs2021","stage":"made","stage_note":"Bright emission measured on dots; no emitting device is listed here.","stage_src":["jacs2021","nanores2022"]}],"evidence":[{"role":"emit","nm":1000,"metric":"PLQY 87.2%","detail":"Shorter capping-ligand chains raised quantum yield to 87.2%.","src":"nanores2022"},{"role":"emit","nm":1000,"metric":"PLQY 65.3%","detail":"Gold alloying was credited with suppressing the cation vacancies that mobile silver ions leave behind.","src":"jacs2021"}],"notes":["The brightest silver-based infrared emitters reported.","This planner lists no detector results for AgAuSe yet."],"size":null},{"id":"Ag2Te","name":"Ag₂Te","full":"silver telluride","hmf":true,"elements":{"Ag":2,"Te":1},"ranges":[{"role":"emit","kind":"interband","lo":950,"hi":2100,"label":"Emission tuned 950–2,100 nm","src":"agreview2024","stage":"made","stage_note":"Emission measured on dots; no emitting device is listed here.","stage_src":["agreview2024"]},{"role":"detect","kind":"interband","lo":950,"hi":2100,"label":"Interband cutoff over the same range","src":"agreview2024","stage":"devices","stage_note":"Research photodetectors, including the best RoHS-compliant short-wave result.","stage_src":["paul2025"]}],"evidence":[{"role":"detect","nm":1500,"metric":"About 3×10¹² Jones, 3 µs response","detail":"The best RoHS-compliant short-wave infrared detector result, as cited by Paul et al. (2025).","src":"paul2025"},{"role":"detect","nm":3500,"metric":"Mid-infrared photodetector","detail":"A non-toxic silver telluride detector beyond the short-wave infrared, reported in 2026.","src":"natcomm2026"},{"role":"emit","nm":1300,"metric":"PLQY up to 14.7%","detail":"Reported by Zhang et al. (2021).","src":"agreview2024"},{"role":"emit","nm":1500,"metric":"Tunable 950–2,100 nm","detail":"Ripening induced by trialkylphosphines, Liu et al. (2021).","src":"agreview2024"}],"notes":["The only heavy-metal-free material here that reaches both telecom bands, 1,310 and 1,550 nm."],"size":null},{"id":"Ag2Se","name":"Ag₂Se","full":"silver selenide","hmf":true,"elements":{"Ag":2,"Se":1},"ranges":[{"role":"detect","kind":"interband","lo":900,"hi":1300,"label":"Interband absorption 900–1,300 nm (about 3 nm dots)","src":"paul2025","stage":"devices","stage_note":"Research photodiodes and photoconductors.","stage_src":["paul2025"]},{"role":"emit","kind":"interband","lo":1700,"hi":1830,"label":"Emission near 1,764 nm (2.7 nm dots, one report)","src":"sahu2012","stage":"made","stage_note":"Emission from one report on 2.7 nm dots.","stage_src":["sahu2012"]},{"role":"detect","kind":"intraband","lo":3000,"hi":5000,"label":"Intraband absorption in the mid-wave infrared","src":"hafiz2019","stage":"devices","stage_note":"Research mid-wave photoconductors.","stage_src":["hafiz2019"]}],"evidence":[{"role":"detect","nm":1200,"metric":"6.5×10¹⁰ Jones at 1,200 nm","detail":"Self-powered photodiode: 70 mA/W, EQE 7.4% (which R = EQE·λ/1239.84 puts at 72 mA/W, consistent), 18 kHz bandwidth, dark current unchanged over 84 h unencapsulated.","src":"paul2025"},{"role":"detect","nm":1200,"metric":"150 mA/W at 1,200 nm","detail":"Photoconductor at 0.3 V; ten devices averaged 142 ± 4.7 mA/W.","src":"paul2025"},{"role":"detect","nm":4000,"metric":"Mid-wave infrared photoconductors","detail":"Intraband detectors from tetragonal Ag₂Se dots. The authors point to tighter control of carrier concentration as the route to better performance.","src":"hafiz2019"},{"role":"detect","nm":4000,"metric":"Uncooled mid-wave sensing","detail":"Review of Ag₂Se intraband dots as a heavy-metal-free route to infrared sensors that need less cooling.","src":"mahfuz2023"},{"role":"emit","nm":1764,"metric":"Emission at 0.703 eV (about 1,764 nm)","detail":"2.7 nm dots absorbing at 1.093 eV: a large Stokes shift, about 390 meV.","src":"sahu2012"}],"notes":["Intraband absorption depends on how many extra electrons the dots carry, which surface chemistry controls. The size model below covers only the interband edge.","Lateral photoconductors showed silver plating onto the ITO electrode at fields near 6 V/mm (Paul et al. 2025)."],"size":{"type":"model","Eg":0.15,"EgLo":0.02,"EgHi":0.22,"anchor_d":2.7,"anchor_E":1.093,"anchor_src":"sahu2012","gap_src":"ag2se_gap","range_ok":[700,2000],"check":{"d":3.0,"nm":1200,"src":"paul2025"}}},{"id":"Ag2S","name":"Ag₂S","full":"silver sulfide","hmf":true,"elements":{"Ag":2,"S":1},"ranges":[{"role":"emit","kind":"interband","lo":813,"hi":1220,"label":"Emission 813–1,220 nm across published syntheses","src":"tracz2026","stage":"devices","stage_note":"Used mainly as emitters for biological imaging in research.","stage_src":["tracz2026"]}],"evidence":[{"role":"emit","nm":1100,"metric":"PLQY up to 17% at 1,100 nm","detail":"PEG-coated dots in water; organic-phase dots reached 10% at 1,200 nm.","src":"tracz2026"},{"role":"emit","nm":1100,"metric":"10× brighter by tuning composition","detail":"Fine control of the silver-to-sulfur ratio raised quantum yield tenfold.","src":"ortega2020"}],"notes":["Most Ag₂S work targets biological imaging, so the published results are mostly in water.","This planner lists no detector results for Ag₂S yet."],"size":null},{"id":"InAsP","name":"In(As,P)","full":"indium arsenide phosphide","hmf":true,"elements":{"In":1,"As":1},"formula_note":"Priced as InAs; the phosphorus fraction is not priced.","ranges":[{"role":"detect","kind":"interband","lo":1140,"hi":1400,"label":"Band edge 1,140–1,400 nm","src":"leemans2022","stage":"devices","stage_note":"Prototype image sensors on silicon readout chips (imec and partners); not yet sold.","stage_src":["imec2024","inasimager"]}],"evidence":[{"role":"detect","nm":1300,"metric":"Internal quantum efficiency 46 ± 5%","detail":"At the band gap; photodiodes sensitive up to 1,400 nm.","src":"leemans2022"},{"role":"detect","nm":1300,"metric":"Lead-free SWIR image sensors","detail":"Image sensors built on InAs quantum-dot photodiodes have been reported.","src":"inasimager"}],"notes":["The main III–V route to lead-free short-wave infrared cameras. It passes RoHS, but arsenic is toxic, so it isn't free of hazardous elements."],"size":null},{"id":"PbS","name":"PbS","full":"lead sulfide","hmf":false,"elements":{"Pb":1,"S":1},"ranges":[{"role":"emit","kind":"interband","lo":1145,"hi":2330,"label":"First exciton 1,145–2,330 nm across the fitted 3.9–13.3 nm sizes","src":"moreels2009","stage":"made","stage_note":"Bright emission measured on dots; emitting devices aren't listed here.","stage_src":["tracz2026"]},{"role":"detect","kind":"interband","lo":1145,"hi":2330,"label":"Interband cutoff over the same range","src":"moreels2009","stage":"market","stage_note":"Sold in short-wave infrared cameras: SWIR Vision Systems' Acuros line since 2018 and Emberion's VS20 cameras.","stage_src":["swirvision2018","emberion"]}],"evidence":[{"role":"detect","nm":1550,"metric":"About 10¹² Jones, under 10 ns, over 100 dB","detail":"The typical performance ceiling of lead and mercury chalcogenide dots, as summarized by Paul et al. (2025).","src":"paul2025"},{"role":"emit","nm":1300,"metric":"PLQY above 40%","detail":"Across the 1,000–1,700 nm window.","src":"tracz2026"},{"role":"detect","nm":930,"metric":"Air- and light-stable small dots","detail":"Small PbS dots with suitable surface chemistry were unusually stable in air and light (solar-cell study, 930 nm absorption).","src":"tang2010"}],"notes":["The workhorse of quantum-dot short-wave infrared, and the benchmark the heavy-metal-free materials are measured against.","Smaller dots reach shorter wavelengths than the fitted range shows."],"size":{"type":"moreels","src":"moreels2009","dmin":3.9,"dmax":13.3}},{"id":"HgTe","name":"HgTe","full":"mercury telluride","hmf":false,"elements":{"Hg":1,"Te":1},"ranges":[{"role":"detect","kind":"interband","lo":3000,"hi":12000,"label":"Interband edge tuned 3–12 µm by dot size","src":"lhuillier2017","stage":"devices","stage_note":"Research photodetectors and imagers since 2011; no product is listed here.","stage_src":["keuleyan2011"]}],"evidence":[{"role":"detect","nm":4500,"metric":"Room-temperature response beyond 5 µm","detail":"About 10 nm dots across the 3–5 µm atmospheric window: in 2011, the longest interband absorption reported for colloidal materials.","src":"keuleyan2011"},{"role":"detect","nm":4000,"metric":"About 10¹² Jones, under 10 ns, over 100 dB","detail":"The typical performance ceiling of lead and mercury chalcogenide dots, as summarized by Paul et al. (2025).","src":"paul2025"}],"notes":["Smaller HgTe dots also reach the short-wave infrared; those results aren't in this planner yet.","Mercury is restricted by RoHS and by the Minamata Convention."],"size":{"type":"model","Eg":-0.29,"EgLo":-0.3,"EgHi":-0.27,"anchor_d":10,"anchor_E":0.248,"anchor_src":"keuleyan2011","gap_src":"hgte_gap","range_ok":[2500,14000]}}],"elements":{"Ag":{"usd_per_kg":1221.7266,"mass":107.87,"top":"Mexico, 24%","export":"none reported","reg":"Not restricted by RoHS","tox":"Low concern for people; toxic to aquatic life","rohs":false},"Au":{"usd_per_kg":106097.46,"mass":196.97,"top":"China, 11.5%","export":"none reported","reg":"Not restricted by RoHS","tox":"Low concern","rohs":false,"src":"usgsgold"},"Se":{"usd_per_kg":28.0,"mass":78.97,"top":"China, 53%","export":"none reported","reg":"Not restricted by RoHS","tox":"Moderate concern; selenium compounds are toxic in larger amounts","rohs":false},"Te":{"usd_per_kg":120.0,"mass":127.6,"top":"China, 80%","export":"China end-user checks since Feb 2025","reg":"Not restricted by RoHS","tox":"Moderate concern; some tellurium compounds are toxic","rohs":false},"S":{"usd_per_kg":null,"mass":32.06,"top":"many countries","export":"none reported","reg":"Not restricted by RoHS","tox":"Low concern at these amounts","rohs":false},"In":{"usd_per_kg":380.0,"mass":114.82,"top":"China, 70%","export":"China 2025","reg":"Not restricted by RoHS","tox":"Moderate concern; indium compounds can damage the lungs with workplace exposure","rohs":false},"As":{"usd_per_kg":4.0785,"mass":74.92,"top":"Peru, 49% (arsenic trioxide)","export":"95% of US arsenic-metal imports come from China","reg":"Not restricted by RoHS","tox":"Toxic; inorganic arsenic compounds are known human carcinogens","rohs":false,"src":"usgsarsenic"},"Pb":{"usd_per_kg":2.3369,"mass":207.2,"top":"China, 42%","export":"none reported","reg":"RoHS-restricted above 0.1% in electronics, which covers infrared cameras and sensors","tox":"Toxic","rohs":true},"Hg":{"usd_per_kg":50.0,"mass":200.59,"top":"China, 95%","export":"US export ban on elemental mercury since 2013","reg":"RoHS-restricted above 0.1%; also limited worldwide by the Minamata Convention","tox":"Highly toxic","rohs":true}},"bands":[{"name":"Nd:YAG laser line, 1,064 nm","lo":1054,"hi":1074},{"name":"Telecom O-band, 1,260–1,360 nm","lo":1260,"hi":1360},{"name":"Telecom C-band, 1,530–1,565 nm","lo":1530,"hi":1565},{"name":"NIR-II imaging window, 1,000–1,700 nm","lo":1000,"hi":1700},{"name":"Short-wave atmospheric windows (about 1.0–1.35, 1.45–1.8 and 2.0–2.5 µm)","lo":1000,"hi":1350,"lo2":1450,"hi2":1800,"lo3":2000,"hi3":2500},{"name":"Mid-wave atmospheric window, 3–5 µm","lo":3000,"hi":5000},{"name":"Long-wave atmospheric window, 8–14 µm","lo":8000,"hi":14000}],"detectors":[{"name":"Silicon","lo":400,"hi":1100,"note":"uncooled"},{"name":"InGaAs","lo":900,"hi":1700,"note":"uncooled or lightly cooled"},{"name":"Extended InGaAs","lo":1700,"hi":2600,"note":"cooled"},{"name":"InSb","lo":1000,"hi":5500,"note":"cooled to about 77 K"},{"name":"HgCdTe","lo":1000,"hi":14000,"note":"composition-tuned, usually cooled"},{"name":"Microbolometer","lo":8000,"hi":14000,"note":"uncooled thermal sensor"}],"device":{"AgAuSe":{"plqy":{"v":87.2,"src":"nanores2022"}},"Ag2Te":{"limitK":420,"limit":"phase change near 420 K (about 147 °C)","limit_src":"jung2012","bw":{"hz":117000.0,"src":"paul2025","note":"from the 3 µs response cited by Paul et al. (2025)"},"plqy":{"v":14.7,"src":"agreview2024"}},"Ag2Se":{"limitK":403,"limit":"phase change near 130 °C (403 K); above it silver ions conduct about 10,000 times better","limit_src":"ag2se_gap","bw":{"hz":18000.0,"src":"paul2025","note":"measured 3 dB bandwidth of the 2025 photodiode"},"eqe":{"v":7.4,"src":"paul2025"}},"Ag2S":{"limitK":452,"limit":"phase change at 452 K (179 °C)","limit_src":"sshade","plqy":{"v":17,"src":"tracz2026"}},"InAsP":{"eqe":{"v":46,"src":"leemans2022","note":"internal QE at the band gap, so an upper bound on EQE"}},"PbS":{"bw":{"hz":35000000.0,"src":"paul2025","note":"from the under-10 ns response of lead and mercury chalcogenide dots, so a lower bound"},"plqy":{"v":40,"src":"tracz2026"}},"HgTe":{"bw":{"hz":35000000.0,"src":"paul2025","note":"from the under-10 ns response of lead and mercury chalcogenide dots, so a lower bound"}}},"apps":[{"name":"Optical communication links","bands":[[1260,1360],[1530,1565],[1054,1074]],"roles":["detect","emit"],"bw":1000000000.0,"rohs":true,"cool":"uncooled","why":"Fiber and free-space laser links run in the telecom bands, and some space links at 1,064 nm. Gb/s data needs GHz bandwidth."},{"name":"Eye-safe lidar","bands":[[1530,1570]],"roles":["detect","emit"],"bw":100000000.0,"rohs":true,"cool":"uncooled","why":"Ranging with nanosecond pulses near 1,550 nm, where eyes tolerate more laser power. Cars and consumer devices favor RoHS-compliant parts."},{"name":"SWIR cameras: machine vision, seeing through haze","bands":[[1000,1700]],"roles":["detect"],"bw":1000.0,"rohs":true,"cool":"te","why":"Video-rate imaging, where each pixel integrates for milliseconds, so kHz speed is enough. Industrial and consumer cameras face RoHS."},{"name":"Moisture sensing and plastic sorting","bands":[[1400,1500],[1900,2000]],"roles":["detect"],"bw":1000.0,"rohs":true,"cool":"uncooled","why":"Water absorbs near 1,450 and 1,940 nm, and plastics have overtone bands nearby."},{"name":"NIR-II biological imaging","bands":[[1000,1700]],"roles":["emit","detect"],"bw":100.0,"rohs":true,"hmf":true,"cool":"te","why":"Light at 1,000–1,700 nm scatters less in tissue. Probes that go into living things need low toxicity, so lead, mercury and arsenic are ruled out."},{"name":"Night vision by nightglow","bands":[[1000,1700]],"roles":["detect"],"bw":100.0,"rohs":false,"cool":"te","why":"The night sky glows faintly in the short-wave infrared, so a quiet SWIR camera sees without lights. Low dark current matters most."},{"name":"Gas sensing: methane, CO₂, CO","bands":[[3200,3400],[4200,4350],[4550,4750]],"roles":["detect"],"bw":1000.0,"rohs":true,"cool":"te","why":"Methane absorbs near 3.3 µm, CO₂ near 4.26 µm and CO near 4.6 µm. Low-cost sensors want little or no cooling."},{"name":"Mid-wave thermal imaging","bands":[[3000,5000]],"roles":["detect"],"bw":100.0,"rohs":false,"cool":"cryo","why":"Imaging heat through the 3–5 µm atmospheric window. Cooled cameras are standard in this band."},{"name":"Long-wave thermal imaging","bands":[[8000,14000]],"roles":["detect"],"bw":100.0,"rohs":false,"cool":"cryo","why":"Room-temperature objects glow brightest near 10 µm. Uncooled microbolometers dominate low-cost cameras; photon detectors here are cooled."}],"presets":[{"label":"1,064 nm","nm":1064},{"label":"1,310 nm","nm":1310},{"label":"1,550 nm","nm":1550},{"label":"2 µm","nm":2000},{"label":"4 µm","nm":4000},{"label":"10 µm","nm":10000}]}</script>
+
+<script>
+(function () {
+  const D = JSON.parse(document.getElementById("ir-data").textContent);
+  const S = D.sources, M = D.materials, E = D.elements;
+  const HC = 1239.84, K_B = 8.617333e-5, LMIN = 800, LMAX = 12000, AX_LO = 700, AX_HI = 14000;
+  const st = { role: "emit", nm: 1550, hmf: false, sel: null, selAuto: true };
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const fmtInt = (x) => Math.round(x).toLocaleString("en-US");
+  const fmtNm = (nm) => nm >= 3000 ? (nm / 1000).toFixed(nm >= 10000 ? 1 : 2).replace(/\.?0+$/, "") + " µm" : fmtInt(nm) + " nm";
+  const sci = (x) => { if (!isFinite(x)) return "—"; if (x >= 1 && x < 1000) return x >= 10 ? String(Math.round(x)) : x.toFixed(1).replace(/\.0$/, ""); if (x >= 0.01 && x < 1) return x.toPrecision(2); const e = Math.floor(Math.log10(x)); const m = x / Math.pow(10, e);
+    return m.toFixed(1).replace(/\.0$/, "") + "×10" + String(e).replace(/-/g, "−").split("").map((c) => "⁰¹²³⁴⁵⁶⁷⁸⁹"["0123456789".indexOf(c)] || (c === "−" ? "⁻" : c)).join(""); };
+  const srcLink = (k) => S[k] ? `<a href="${esc(S[k].url)}" target="_blank" rel="noopener">${esc(shortSrc(k))}</a>` : "";
+  function shortSrc(k) { return S[k].short || S[k].label; }
+
+  // slider <-> nm on a log scale
+  const toNm = (t) => LMIN * Math.pow(LMAX / LMIN, t / 1000);
+  const toT = (nm) => Math.round(1000 * Math.log(nm / LMIN) / Math.log(LMAX / LMIN));
+  const xOf = (nm) => 300 * Math.log(Math.min(Math.max(nm, AX_LO), AX_HI) / AX_LO) / Math.log(AX_HI / AX_LO);
+
+  // ---- models ----
+  function moreelsE(d) { return 0.41 + 1 / (0.0252 * d * d + 0.283 * d); }
+  function moreelsD(Ev) { const k = 1 / (Ev - 0.41); if (!(k > 0)) return null; return (-0.283 + Math.sqrt(0.283 * 0.283 + 4 * 0.0252 * k)) / (2 * 0.0252); }
+  function bracketD(sz, Ev) { // E(d) = Eg + C/d^n, C fitted at the anchor; returns [dmin, dmax] over n in {1,2} and Eg in [EgLo, EgHi]
+    const out = [];
+    for (const n of [1, 2]) for (const Eg of [sz.EgLo, sz.Eg, sz.EgHi]) {
+      const C = (sz.anchor_E - Eg) * Math.pow(sz.anchor_d, n);
+      if (Ev - Eg <= 0) continue; out.push(Math.pow(C / (Ev - Eg), 1 / n));
+    }
+    return out.length ? [Math.min(...out), Math.max(...out)] : null;
+  }
+  function bracketE(sz, d, n, Eg) { const C = (sz.anchor_E - Eg) * Math.pow(sz.anchor_d, n); return Eg + C / Math.pow(d, n); }
+
+  // ---- reach logic ----
+  function reach(m, role, nm) {
+    const rs = m.ranges.filter((r) => r.role === role);
+    if (!rs.length) return { status: "none", r: null };
+    let best = { status: "out", r: rs[0], rank: 9 };
+    for (const r of rs) {
+      let s;
+      if (nm >= r.lo && nm <= r.hi) s = "in";
+      else if (role === "detect" && r.kind === "interband" && nm < r.lo) s = "below";
+      else if (nm >= r.lo / 1.1 && nm <= r.hi * 1.1) s = "near";
+      else s = "out";
+      const rank = { in: 0, below: 1, near: 2, out: 3 }[s];
+      if (rank < best.rank) best = { status: s, r, rank };
+    }
+    return best;
+  }
+  const STATUS_TXT = { in: "Reaches it", below: "Responds; cutoff beyond target", near: "Near the edge", out: "Out of range", none: role => role === "emit" ? "No emission results" : "No detector results" };
+  const STAGE = { market: "On the market", devices: "Shown in devices", made: "Made, no device listed", predicted: "Predicted only" };
+  function stageAt(m, role, nm) { // stage of the published range that covers nm, "predicted" just beyond one, null far out
+    const R = reach(m, role, nm);
+    if (R.status === "in" || R.status === "below") return R.r.stage;
+    return R.status === "near" ? "predicted" : null;
+  }
+  const stageTag = (sg) => sg ? `<span class="stg ${sg}">${STAGE[sg]}</span>` : "";
+  function statusText(s, role) { return typeof STATUS_TXT[s] === "function" ? STATUS_TXT[s](role) : STATUS_TXT[s]; }
+  function costPerGram(m) { let tot = 0, val = 0, unpriced = [];
+    for (const [el, n] of Object.entries(m.elements)) { const e = E[el]; tot += n * e.mass; if (e.usd_per_kg == null) unpriced.push(el); else val += n * e.mass * e.usd_per_kg; }
+    return { usd_per_g: val / tot / 1000, unpriced }; }
+  const fmtUsd = (x) => x >= 10 ? "$" + x.toFixed(0) : x >= 1 ? "$" + x.toFixed(2) : x >= 0.01 ? "$" + x.toFixed(2) : "<$0.01";
+  const isRohs = (m) => !Object.keys(m.elements).some((el) => E[el].rohs);
+  function bestEv(m, role) { // the role-matching result nearest the target wavelength; within 0.15 decades, keep list order (strongest first)
+    const evs = m.evidence.filter((e) => e.role === role); if (!evs.length) return null;
+    const dist = (e) => e.nm ? Math.abs(Math.log10(e.nm / st.nm)) : 9;
+    const dmin = Math.min(...evs.map(dist));
+    return evs.find((e) => dist(e) <= dmin + 0.15); }
+
+  // ---- render ----
+  function renderTarget() {
+    const nm = st.nm, Ev = HC / nm;
+    $("nm-big").textContent = fmtNm(nm);
+    $("ev-sub").textContent = Ev.toFixed(3) + " eV";
+    $("nm-input").value = Math.round(nm);
+    $("nm-slider").value = toT(nm);
+    document.querySelectorAll("#presets .chip").forEach((c) => c.setAttribute("aria-pressed", String(Math.abs(+c.dataset.nm - nm) < 0.5)));
+    const region = nm < 1000 ? "Near infrared" : nm < 3000 ? "Short-wave infrared" : nm < 8000 ? "Mid-wave infrared" : "Long-wave infrared";
+    $("t-pill").textContent = region;
+    const flux = 5.034e12 * nm;
+    $("t-kv").innerHTML = `<dt>Photon energy</dt><dd class="mono">${Ev.toFixed(3)} eV</dd>
+      <dt>1 mW carries</dt><dd class="mono">${sci(flux)} photons/s</dd>
+      <dt>Detectors that cover it</dt><dd>${D.detectors.filter((d) => nm >= d.lo && nm <= d.hi).map((d) => `${esc(d.name)} <span class="muted small">(${esc(d.note)})</span>`).join(", ") || '<span class="muted">none of the common types</span>'}</dd>`;
+    const inBand = (b) => (nm >= b.lo && nm <= b.hi) || (b.lo2 && nm >= b.lo2 && nm <= b.hi2) || (b.lo3 && nm >= b.lo3 && nm <= b.hi3);
+    $("t-bands").innerHTML = D.bands.map((b) => `<span class="tag ${inBand(b) ? "on" : ""}">${esc(b.name)}</span>`).join("");
+    const inAny = D.bands.some(inBand);
+    $("t-note").textContent = inAny ? "Highlighted: bands and windows this wavelength falls in." : "This wavelength sits outside the common telecom bands and atmospheric windows; the air absorbs strongly here.";
+  }
+  function renderPhys() {
+    const nm = st.nm, Ev = HC / nm, E1550 = HC / 1550, kT = K_B * 300;
+    if (st.role === "detect") {
+      $("phys-h").textContent = "Detector physics at this wavelength";
+      const Rmax = nm / HC;
+      const factor = Math.exp((E1550 - Ev) / (2 * kT));
+      const Tm = 300 * Ev / E1550;
+      const cmp = nm > 1550 ? `about ${sci(factor)} times more than a 1,550 nm detector` : nm < 1550 ? `about ${sci(1 / factor)} times fewer than a 1,550 nm detector` : "the reference point";
+      $("phys-kv").innerHTML = `<dt>Ideal responsivity</dt><dd class="mono">${Rmax.toFixed(2)} A/W <span class="muted small">at 100% EQE</span></dd>
+        <dt>Thermal carriers at 300 K</dt><dd>${cmp}</dd>
+        ${nm > 1550 ? `<dt>Cool to match 1,550 nm</dt><dd class="mono">about ${fmtInt(Tm)} K</dd>` : ""}`;
+      $("phys-note").textContent = nm > 2500 ? "Longer wavelengths mean a smaller band gap, so heat alone excites more carriers. That noise is why mid- and long-wave detectors are usually cooled. Estimates from exp(−E/2kT); see How the planner works." : "Estimates from R = λ/1239.84 and exp(−E/2kT); see How the planner works.";
+    } else {
+      $("phys-h").textContent = "Emitter physics at this wavelength";
+      const flux = 5.034e12 * nm;
+      $("phys-kv").innerHTML = `<dt>Photons per mW</dt><dd class="mono">${sci(flux)} /s</dd>
+        <dt>At 50% PLQY, absorbed photons needed</dt><dd class="mono">${sci(flux * 2)} /s per mW out</dd>
+        <dt>Energy per photon</dt><dd class="mono">${Ev.toFixed(3)} eV = ${sci(Ev * 1.602177e-19)} J</dd>`;
+      $("phys-note").textContent = "PLQY is the share of absorbed photons re-emitted. In a device, light-outcoupling and electrical injection losses come on top.";
+    }
+  }
+  function axisSvg() {
+    const ticks = [1000, 2000, 5000, 10000];
+    $("axis").innerHTML = ticks.map((t) => `<span style="left:${(xOf(t) / 3).toFixed(2)}%">${t / 1000} µm</span>`).join("");
+  }
+  function barSvg(m) {
+    let s = `<rect class="bg" x="0" y="9" width="300" height="8" rx="2"/>`;
+    for (const r of m.ranges) {
+      const x0 = xOf(r.lo), x1 = Math.max(xOf(r.hi), x0 + 3);
+      const y = r.role === "emit" ? 5 : 13;
+      if (r.kind === "intraband") s += `<rect class="intra" x="${x0.toFixed(1)}" y="${y}" width="${(x1 - x0).toFixed(1)}" height="8" rx="2"/>`;
+      else s += `<rect class="${r.role}" x="${x0.toFixed(1)}" y="${y}" width="${(x1 - x0).toFixed(1)}" height="8" rx="2" opacity="${r.role === st.role ? 1 : 0.35}"/>`;
+    }
+    const xt = xOf(st.nm);
+    s += `<line class="tgt" x1="${xt.toFixed(1)}" x2="${xt.toFixed(1)}" y1="1" y2="25"/>`;
+    return `<svg class="rb" viewBox="0 0 300 26" preserveAspectRatio="none" aria-hidden="true">${s}</svg>`;
+  }
+  function sortedMats() {
+    const rank = { in: 0, below: 1, near: 2, out: 3, none: 4 };
+    return M.filter((m) => !st.hmf || m.hmf).map((m) => ({ m, R: reach(m, st.role, st.nm) }))
+      .sort((a, b) => (rank[a.R.status] - rank[b.R.status]) || ((b.m.hmf ? 1 : 0) - (a.m.hmf ? 1 : 0)) || ((bestEv(b.m, st.role) ? 1 : 0) - (bestEv(a.m, st.role) ? 1 : 0)));
+  }
+  function renderMats() {
+    const list = sortedMats();
+    const nIn = list.filter((x) => x.R.status === "in" || x.R.status === "below").length;
+    $("m-pill").textContent = `${nIn} of ${list.length} reach ${fmtNm(st.nm)}`;
+    $("m-pill").className = "pill " + (nIn ? (st.role === "detect" ? "det" : "good") : "bad");
+    $("best-h").textContent = st.role === "emit" ? "Best published emitter result" : "Best published detector result";
+    if (st.selAuto || !st.sel || !list.some((x) => x.m.id === st.sel)) st.sel = list[0] ? list[0].m.id : null;
+    $("m-rows").innerHTML = list.map(({ m, R }) => {
+      const ev = bestEv(m, st.role), c = costPerGram(m);
+      const dim = R.status === "out" || R.status === "none";
+      return `<tr data-id="${m.id}" tabindex="0" class="${m.id === st.sel ? "sel" : ""} ${dim ? "dim" : ""}" aria-selected="${m.id === st.sel}">
+        <td><span class="mname">${esc(m.name)}</span><span class="mfull">${esc(m.full)}</span><span class="status ${R.status === "none" ? "out" : R.status}">${esc(statusText(R.status, st.role))}</span>${stageTag(stageAt(m, st.role, st.nm))}</td>
+        <td class="bar">${barSvg(m)}</td>
+        <td class="best">${ev ? `${esc(ev.metric)} <span class="muted small">· ${srcLink(ev.src)}</span>` : '<span class="muted">none listed</span>'}</td>
+        <td>${isRohs(m) ? '<span class="pill good">Passes</span>' : '<span class="pill bad">Restricted</span>'}</td>
+        <td class="n">${fmtUsd(c.usd_per_g)}/g</td></tr>`;
+    }).join("") || `<tr><td colspan="5" class="muted">No materials match this filter.</td></tr>`;
+    $("m-rows").querySelectorAll("tr[data-id]").forEach((tr) => {
+      tr.addEventListener("click", () => { st.sel = tr.dataset.id; st.selAuto = false; render(); });
+      tr.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); st.sel = tr.dataset.id; st.selAuto = false; render(); } });
+    });
+  }
+  function sizeHtml(m) {
+    const sz = m.size, nm = st.nm, Ev = HC / nm;
+    if (!sz) return `<span class="muted">No published size–wavelength pair is in this planner for ${esc(m.name)}, so it gives no size estimate.</span>`;
+    if (sz.type === "moreels") {
+      const d = moreelsD(Ev);
+      if (d == null) return `<span>${fmtNm(nm)} is beyond bulk PbS (0.41 eV, about 3,020 nm), so no dot size reaches it.</span>`;
+      const outside = d < sz.dmin || d > sz.dmax;
+      return `<span class="muted small">Dot diameter for a first absorption peak at ${fmtNm(nm)}</span><span class="v">≈ ${d.toFixed(1)} nm</span>
+        <span class="small">From the published PbS sizing curve (${srcLink(sz.src)})${outside ? `, <b>extrapolated</b>: the fit covers ${sz.dmin}–${sz.dmax} nm` : ""}. Emission sits slightly longer.</span>`;
+    }
+    const b = bracketD(sz, Ev);
+    if (!b) return `<span class="muted">The model can't reach ${fmtNm(nm)}.</span>`;
+    const outside = nm < sz.range_ok[0] || nm > sz.range_ok[1];
+    return `<span class="muted small">Model estimate of the diameter for an interband edge at ${fmtNm(nm)}</span><span class="v">≈ ${b[0].toFixed(1)}–${b[1].toFixed(1)} nm</span>
+      <span class="small">Confinement model E = E<sub>bulk</sub> + C/dⁿ with n from 1 to 2, anchored on ${sz.anchor_d} nm at ${sz.anchor_E} eV (${srcLink(sz.anchor_src)}) and a bulk gap of ${sz.EgLo} to ${sz.EgHi} eV (${srcLink(sz.gap_src)}).${outside ? " <b>Far from the anchor, so treat it as a rough guide.</b>" : ""} No published sizing curve exists for this material.</span>`;
+  }
+  function renderSel() {
+    const m = M.find((x) => x.id === st.sel); if (!m) { $("card-sel").hidden = true; return; } $("card-sel").hidden = false;
+    const R = reach(m, st.role, st.nm);
+    $("s-name").textContent = m.name; $("s-full").textContent = m.full;
+    const pc = { in: "good", below: "det", near: "warn", out: "neutral", none: "neutral" }[R.status];
+    $("s-pill").className = "pill " + pc; $("s-pill").textContent = statusText(R.status, st.role);
+    $("s-range").innerHTML = m.ranges.map((r) => `<span class="${r.role === "emit" ? "" : ""}"><b style="color:var(--${r.role === "emit" ? "accent-ink" : "det-ink"})">${r.role === "emit" ? "Emits" : r.kind === "intraband" ? "Detects (intraband)" : "Detects"}:</b> ${esc(r.label)} · ${srcLink(r.src)}<br>${stageTag(r.stage)} <span class="muted small">${esc(r.stage_note)} ${r.stage_src.map(srcLink).join(", ")}</span></span>`).join("<br>");
+    $("s-size").innerHTML = sizeHtml(m);
+    $("s-notes").innerHTML = m.notes.concat(m.formula_note ? [m.formula_note] : []).map((n) => `<li>${esc(n)}</li>`).join("");
+    const evs = m.evidence.slice().sort((a, b) => (a.role === st.role ? 0 : 1) - (b.role === st.role ? 0 : 1));
+    $("s-ev").innerHTML = evs.map((e) => `<li class="${e.role === st.role ? "" : "other"}"><span class="r ${e.role}">${e.role === "emit" ? "Emitter" : "Detector"}</span><span class="m">${esc(e.metric)}</span><span class="d">${esc(e.detail)}</span><span class="s">${srcLink(e.src)}</span></li>`).join("");
+    // regulation
+    const els = Object.keys(m.elements);
+    const restricted = els.filter((el) => E[el].rohs);
+    $("r-pill").className = "pill " + (restricted.length ? "bad" : (els.includes("As") ? "warn" : "good"));
+    $("r-pill").textContent = restricted.length ? `RoHS-restricted: ${restricted.join(", ")}` : els.includes("As") ? "Passes RoHS; contains arsenic" : "Passes RoHS";
+    $("r-list").innerHTML = els.map((el) => `<div class="elem"><div class="sym">${el}</div><div><p><b>${esc(E[el].reg)}.</b></p><p class="muted">${esc(E[el].tox)}.</p></div></div>`).join("");
+    // cost
+    const c = costPerGram(m);
+    $("c-val").innerHTML = `${fmtUsd(c.usd_per_g)}<small>per gram of ${esc(m.name)}</small>`;
+    $("c-sub").innerHTML = `Value of the elements only, at 2025 prices${c.unpriced.length ? `; ${c.unpriced.join(", ")} not priced` : ""}. Precursors and solvents dominate lab-scale cost.`;
+    $("c-rows").innerHTML = els.map((el) => { const e = E[el]; return `<tr><td>${el}</td><td class="n">${e.usd_per_kg == null ? "—" : "$" + (e.usd_per_kg >= 1000 ? fmtInt(e.usd_per_kg) : e.usd_per_kg.toFixed(2)) + "/kg"}</td><td>${esc(e.top)}</td><td>${esc(e.export)}</td></tr>`; }).join("");
+  }
+  // ================= Design a device =================
+  const QE = 1.602176634e-19, HP = 6.62607015e-34, CL = 2.99792458e8, KJ = 1.380649e-23;
+  const DV = D.device || {}, APPS = D.apps || [];
+  const COOL_T = { uncooled: 295, te: 200, cryo: 77 }, COOL_TXT = { uncooled: "uncooled", te: "thermoelectric cooling", cryo: "cryogenic cooling" };
+  const dz = { mat: null, edge: 1600, auto: true, T: 300, eqe: 30, ere: -4, fov: 2, irr: 0, tr: -6, plqy: 10, srcs: {} };
+  const sup = (n) => String(n).replace(/-/g, "−").split("").map((c) => "⁰¹²³⁴⁵⁶⁷⁸⁹"["0123456789".indexOf(c)] || (c === "−" ? "⁻" : c === "." ? "·" : c)).join("");
+  // photons s^-1 cm^-2 emitted into a hemisphere by a blackbody at T, for wavelengths below lcNm (photon energy above the edge)
+  function bbFlux(lcNm, T) {
+    const xc = HC / (lcNm * K_B * T); const pref = 2 * Math.PI * Math.pow(KJ * T, 3) / (Math.pow(HP, 3) * CL * CL) * 1e-4;
+    let s = 0; for (let n = 1; n <= 400; n++) { const e = Math.exp(-n * xc); if (e === 0) break; const t = e * (xc * xc / n + 2 * xc / (n * n) + 2 / (n * n * n)); s += t; if (t < s * 1e-12) break; }
+    return pref * s;
+  }
+  const fovFactor = (F) => F ? 1 / (4 * F * F + 1) : 1;
+  function dzModel(T) {
+    const eta = dz.eqe / 100, ere = Math.pow(10, dz.ere);
+    const jdark = QE * bbFlux(dz.edge, T) / ere;
+    const jbkg = QE * eta * bbFlux(dz.edge, 300) * fovFactor(dz.fov);
+    const sees = st.nm <= dz.edge * 1.0001;
+    const irrW = Math.pow(10, dz.irr) * 1e-6; // W/cm^2
+    const jsig = sees ? QE * eta * irrW * st.nm * 1e-9 / (HP * CL) : 0;
+    return { jdark, jbkg, jsig, jph: jbkg + jsig, sees };
+  }
+  function tMax() { // warmest T where dark current <= photocurrent
+    const f = (T) => { const m = dzModel(T); return Math.log(m.jdark) - Math.log(m.jph); };
+    if (f(20) > 0) return { v: null, txt: "below 20 K" };
+    if (f(700) < 0) return { v: 700, txt: "above 700 K" };
+    let a = 20, b = 700; for (let i = 0; i < 60; i++) { const c = (a + b) / 2; if (f(c) > 0) b = c; else a = c; }
+    return { v: (a + b) / 2, txt: fmtInt((a + b) / 2) + " K" };
+  }
+  const fmtJ = (j) => j === 0 ? "0" : sci(j) + " A/cm²";
+  const p2 = (v) => v >= 100 ? String(Math.round(v)) : v.toPrecision(2);
+  const fmtHz = (hz) => hz >= 1e9 ? p2(hz / 1e9) + " GHz" : hz >= 1e6 ? p2(hz / 1e6) + " MHz" : hz >= 1e3 ? p2(hz / 1e3) + " kHz" : Math.round(hz) + " Hz";
+  const fmtBps = (b) => b >= 1e9 ? p2(b / 1e9) + " Gb/s" : b >= 1e6 ? p2(b / 1e6) + " Mb/s" : b >= 1e3 ? p2(b / 1e3) + " kb/s" : Math.round(b) + " b/s";
+  const fmtT = (s) => s >= 1e-3 ? p2(s * 1e3) + " ms" : s >= 1e-6 ? p2(s * 1e6) + " µs" : s >= 1e-9 ? p2(s * 1e9) + " ns" : p2(s * 1e12) + " ps";
+  function edgeRange(m) {
+    let rs = m.ranges.filter((r) => r.role === st.role); const fallback = !rs.length; if (fallback) rs = m.ranges;
+    return { lo: Math.min(...rs.map((r) => r.lo)), hi: Math.max(...rs.map((r) => r.hi)), fallback, rs };
+  }
+  function autoEdge(m) { const R = edgeRange(m); const want = st.role === "detect" ? st.nm * 1.08 : st.nm; return Math.min(Math.max(want, R.lo), R.hi); }
+  function dzReset(m) {
+    const dv = DV[m.id] || {}; const old = dz.srcs; dz.mat = m.id; dz.auto = true; dz.edge = autoEdge(m); dz.srcs = { ere: old.ere || "asm", fov: old.fov || "asm", irr: old.irr || "asm" };
+    if (dv.eqe) { dz.eqe = dv.eqe.v; dz.srcs.eqe = "src"; } else { dz.eqe = 30; dz.srcs.eqe = "asm"; }
+    if (dv.bw) { dz.tr = Math.log10(0.35 / dv.bw.hz); dz.srcs.tr = "src"; } else { dz.tr = -6; dz.srcs.tr = "asm"; }
+    if (dv.plqy) { dz.plqy = dv.plqy.v; dz.srcs.plqy = "src"; } else { dz.plqy = 10; dz.srcs.plqy = "asm"; }
+  }
+  const asmTxt = { src: "published", asm: "assumed", you: "your value" };
+  function setAsm(id, k) { const el = $(id); if (!el) return; const v = dz.srcs[k] || "asm"; el.textContent = asmTxt[v]; el.className = "asm" + (v === "src" ? " src" : v === "you" ? " you" : ""); }
+  function edgeT(nm, R) { return Math.round(1000 * Math.log(nm / R.lo) / Math.log(R.hi / R.lo || 1.0001)); }
+  function edgeNm(t, R) { return R.lo * Math.pow(R.hi / R.lo, t / 1000); }
+  function chart(m) {
+    const W = 640, H = 300, L = 62, Rr = 14, Tt = 14, B = 40, pw = W - L - Rr, ph = H - Tt - B;
+    const dv = DV[m.id] || {}; const Tlo = 40, Thi = Math.max(480, (dv.limitK || 0) + 20);
+    const xs = (T) => L + pw * (T - Tlo) / (Thi - Tlo);
+    const pts = []; for (let i = 0; i <= 160; i++) { const T = Tlo + (Thi - Tlo) * i / 160; pts.push([T, dzModel(T).jdark]); }
+    const m300 = dzModel(dz.T); const jph = m300.jph, jbkg = m300.jbkg;
+    const logs = pts.map((p) => Math.log10(p[1])).filter(isFinite);
+    let yHi = Math.ceil(Math.max(Math.max(...logs), Math.log10(jph || 1e-30)) + 0.5);
+    let yLo = Math.floor(Math.min(Math.min(...logs), Math.log10(Math.max(jbkg, 1e-40))) - 0.5);
+    yLo = Math.max(yLo, yHi - 22, -40);
+    const ys = (j) => { const l = Math.log10(j); return Tt + ph * (1 - (Math.min(Math.max(l, yLo), yHi) - yLo) / (yHi - yLo)); };
+    let g = "";
+    const step = (yHi - yLo) > 14 ? 4 : (yHi - yLo) > 8 ? 2 : 1;
+    for (let k = Math.ceil(yLo); k <= yHi; k++) { if (k % step) continue; const y = ys(Math.pow(10, k)); g += `<line class="grid" x1="${L}" x2="${W - Rr}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/><text class="axis-t" x="${L - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end">10${sup(k)}</text>`; }
+    for (let T = 50; T <= Thi; T += 50) { const x = xs(T); g += `<line class="grid" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${Tt}" y2="${Tt + ph}" opacity="${T % 100 ? 0.4 : 1}"/>${T % 100 ? "" : `<text class="axis-t" x="${x.toFixed(1)}" y="${Tt + ph + 15}" text-anchor="middle">${T}</text>`}`; }
+    const tm = tMax();
+    if (tm.v != null && tm.v < Thi) { const x = xs(Math.max(tm.v, Tlo)); g += `<rect class="hot" x="${x.toFixed(1)}" y="${Tt}" width="${(L + pw - x).toFixed(1)}" height="${ph}"/>`;
+      g += `<line class="tmax" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${Tt}" y2="${Tt + ph}"/><text class="tmax-t" x="${(x - 4).toFixed(1)}" y="${Tt + 12}" text-anchor="end">${fmtInt(tm.v)} K</text>`; }
+    else if (tm.v == null) g += `<rect class="hot" x="${L}" y="${Tt}" width="${pw}" height="${ph}"/>`;
+    if (dv.limitK) { const x = xs(dv.limitK); g += `<line class="lim" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${Tt}" y2="${Tt + ph}"/><text class="lim-t" x="${(x - 4).toFixed(1)}" y="${Tt + ph - 6}" text-anchor="end">${esc(m.name)} phase change</text>`; }
+    if (jbkg > 0) g += `<line class="bkg" x1="${L}" x2="${L + pw}" y1="${ys(jbkg).toFixed(1)}" y2="${ys(jbkg).toFixed(1)}"/>`;
+    if (jph > 0) g += `<line class="photo" x1="${L}" x2="${L + pw}" y1="${ys(jph).toFixed(1)}" y2="${ys(jph).toFixed(1)}"/>`;
+    { let d = "", pen = false; for (const p of pts) { if (!(Math.log10(p[1]) >= yLo)) { pen = false; continue; } d += (pen ? "L" : "M") + xs(p[0]).toFixed(1) + "," + ys(p[1]).toFixed(1); pen = true; } g += `<path class="dark" d="${d}"/>`; }
+    const jT = dzModel(dz.T).jdark; if (Math.log10(jT) >= yLo) g += `<circle class="mk" cx="${xs(dz.T).toFixed(1)}" cy="${ys(jT).toFixed(1)}" r="5.5"/>`;
+    g += `<text class="axis-l" x="${L + pw / 2}" y="${H - 4}" text-anchor="middle">Detector temperature (K)</text>`;
+    g += `<text class="axis-l" x="14" y="${Tt + ph / 2}" text-anchor="middle" transform="rotate(-90 14 ${Tt + ph / 2})">Current density (A/cm²)</text>`;
+    $("dz-chart").innerHTML = g;
+    return tm;
+  }
+  function useChecks(app, m, ctx) {
+    const out = []; let hard = false, soft = false;
+    // wavelength
+    let wl = null;
+    if (!app.roles.includes(st.role)) return null;
+    if (st.role === "detect") {
+      const okB = app.bands.filter((b) => dz.edge >= b[0]); if (!okB.length) return { wlFail: true, why: `needs a cutoff past ${fmtNm(Math.min(...app.bands.map((b) => b[0])))}` };
+      if (okB.every((b) => dz.edge > b[1] * 1.5)) return { wlFail: true, why: `this cutoff sits far past ${okB.map((b) => fmtNm(b[1])).join(" and ")}, so a detector cut off nearer the band would be far quieter` };
+      const far = okB.every((b) => dz.edge > b[1] * 1.3);
+      wl = far ? { c: "q", t: "Cutoff well past the band: extra dark current" } : { c: "ok", t: "Wavelength fits" }; if (far) soft = true;
+    } else {
+      const inB = app.bands.some((b) => dz.edge >= b[0] * 0.97 && dz.edge <= b[1] * 1.03); if (!inB) return { wlFail: true, why: `emits outside ${app.bands.map((b) => fmtNm(b[0]) + "–" + fmtNm(b[1])).join(", ")}` };
+      wl = { c: "ok", t: "Wavelength fits" };
+    }
+    out.push(wl);
+    // toxicity / RoHS
+    const hasAs = Object.keys(m.elements).includes("As");
+    if (app.hmf) { if (!m.hmf || hasAs) { out.push({ c: "no", t: (hasAs ? "Contains arsenic" : "Contains lead or mercury") + ": fixed by the material, so switch materials" }); hard = true; } else out.push({ c: "ok", t: "Low-toxicity elements" }); }
+    else if (app.rohs) { if (!isRohs(m)) { out.push({ c: "no", t: "Fails RoHS: fixed by the material, so switch materials" }); hard = true; } else out.push({ c: "ok", t: "Passes RoHS" }); }
+    // speed
+    if (st.role === "detect") {
+      const bw = 0.35 / Math.pow(10, dz.tr);
+      if (bw >= app.bw) out.push({ c: dz.srcs.tr === "asm" ? "q" : "ok", t: `Fast enough (${fmtHz(bw)} vs ${fmtHz(app.bw)})${dz.srcs.tr === "asm" ? ", if the assumed speed holds" : ""}` });
+      else { out.push({ c: "no", t: `Too slow: ${fmtHz(bw)}, needs ${fmtHz(app.bw)}. Fix: response time ≤ ${fmtT(0.35 / app.bw)}` }); hard = true; }
+      if (dz.srcs.tr === "asm") soft = true;
+      // cooling
+      const need = COOL_T[app.cool];
+      if (ctx.tm.v == null || ctx.tm.v < need) { const mm = dzModel(need); const f = mm.jdark / mm.jph; const ereNeed = Math.pow(10, dz.ere) * f;
+        out.push({ c: "no", t: `Needs cooling below ${ctx.tm.v == null ? "20 K" : fmtInt(ctx.tm.v) + " K"}; this use tolerates ${COOL_TXT[app.cool]}. Fix: ${ereNeed <= 1 ? `ERE ≥ ${sci(ereNeed)}` : `EQE ≥ ${sci(dz.eqe * f)}%`}${ereNeed > 1 && dz.eqe * f > 100 ? " (out of reach: more signal or a different cutoff)" : ""}` }); hard = true; }
+      else out.push({ c: "ok", t: ctx.tm.v >= 295 ? "Works uncooled" : `Works with ${ctx.tm.v >= 200 ? "thermoelectric" : "cryogenic"} cooling (≤ ${fmtInt(ctx.tm.v)} K)` });
+    } else {
+      if (app.bw >= 1e8) { out.push({ c: "q", t: "Modulation speed not reported" }); soft = true; }
+      if (dz.plqy < 10) { out.push({ c: "q", t: `Dim at ${fmtInt(dz.plqy)}% PLQY` }); soft = true; } else out.push({ c: "ok", t: `PLQY ${fmtInt(dz.plqy)}%` });
+    }
+    const dv = DV[m.id] || {};
+    if (dv.limitK && ctx.T > dv.limitK) { out.push({ c: "no", t: "Operating above the phase change" }); hard = true; }
+    return { checks: out, grade: hard ? "no" : soft ? "q" : "ok" };
+  }
+  function renderDesign() {
+    const m = M.find((x) => x.id === st.sel); if (!m) { $("card-design").hidden = true; return; } $("card-design").hidden = false;
+    if (dz.mat !== m.id) dzReset(m);
+    if (dz.auto) dz.edge = autoEdge(m);
+    const R = edgeRange(m); dz.edge = Math.min(Math.max(dz.edge, R.lo), R.hi);
+    $("dz-mat").value = m.id;
+    document.querySelectorAll("#card-design .det-only").forEach((el) => el.hidden = st.role !== "detect");
+    document.querySelectorAll("#card-design .emit-only").forEach((el) => el.hidden = st.role !== "emit");
+    $("dz-edge-l").textContent = st.role === "detect" ? "Detection cutoff" : "Emission peak";
+    const es = $("dz-edge"); es.value = edgeT(dz.edge, R); es.disabled = R.hi <= R.lo * 1.001;
+    $("dz-edge-o").textContent = fmtNm(Math.round(dz.edge));
+    const inPub = R.rs.some((r) => dz.edge >= r.lo && dz.edge <= r.hi);
+    let sz = "";
+    if (m.size && m.size.type === "moreels") { const d = moreelsD(HC / dz.edge); sz = d ? `Dot diameter ≈ ${d.toFixed(1)} nm (published PbS sizing curve)` : ""; }
+    else if (m.size && m.size.type === "model") { const b = bracketD(m.size, HC / dz.edge); sz = b ? `Dot diameter ≈ ${b[0].toFixed(1)}–${b[1].toFixed(1)} nm (confinement model)` : ""; if (st.role === "detect" && dz.edge > 2500 && m.id === "Ag2Se") sz = "Intraband absorption: set by doping as well as size, so no size estimate"; }
+    else sz = "No size estimate for this material";
+    $("dz-size").textContent = (R.fallback ? `No published ${st.role === "emit" ? "emission" : "detector"} results; showing its other range. ` : "") + (inPub ? "" : "Between published ranges. ") + sz;
+    const cover = R.fallback ? null : R.rs.find((r) => dz.edge >= r.lo && dz.edge <= r.hi);
+    $("dz-stage").innerHTML = stageTag(cover ? cover.stage : "predicted") + (cover ? "" : ` <span class="muted small">${R.fallback ? `No published ${st.role === "emit" ? "emitter" : "detector"} results for this material` : "This band edge is outside the published ranges"}, so everything below is the planner's models alone.</span>`);
+    $("dz-T").value = dz.T; $("dz-T-o").textContent = `${fmtInt(dz.T)} K (${fmtInt(dz.T - 273.15)} °C)`;
+    $("dz-eqe").value = dz.eqe; $("dz-eqe-o").textContent = fmtInt(dz.eqe) + "%"; setAsm("dz-eqe-a", "eqe");
+    $("dz-ere").value = dz.ere; $("dz-ere-o").textContent = dz.ere === 0 ? "1" : "10" + sup(dz.ere); setAsm("dz-ere-a", "ere");
+    $("dz-fov").value = String(dz.fov); setAsm("dz-fov-a", "fov");
+    $("dz-irr").value = dz.irr; $("dz-irr-o").textContent = `${sci(Math.pow(10, dz.irr))} µW/cm² at ${fmtNm(st.nm)}`; setAsm("dz-irr-a", "irr");
+    $("dz-tr").value = dz.tr; $("dz-tr-o").textContent = fmtT(Math.pow(10, dz.tr)); setAsm("dz-tr-a", "tr");
+    $("dz-plqy").value = dz.plqy; $("dz-plqy-o").textContent = fmtInt(dz.plqy) + "%"; setAsm("dz-plqy-a", "plqy");
+    const dv = DV[m.id] || {};
+    let tm = { v: null };
+    const notes = [];
+    if (st.role === "detect") {
+      tm = chart(m);
+      const mm = dzModel(dz.T), Rr = mm.sees ? (dz.eqe / 100) * st.nm / HC : 0;
+      const Dstar = Rr ? Rr / Math.sqrt(2 * QE * (mm.jdark + mm.jph)) : 0;
+      const bw = 0.35 / Math.pow(10, dz.tr);
+      const ratio = mm.jph > 0 ? mm.jdark / mm.jph : Infinity;
+      $("dz-kv").innerHTML = `<dt>Dark current at ${fmtInt(dz.T)} K</dt><dd class="mono">${fmtJ(mm.jdark)}</dd>
+        <dt>Photocurrent</dt><dd class="mono">${fmtJ(mm.jph)} <span class="muted small">(signal ${fmtJ(mm.jsig)}, background ${fmtJ(mm.jbkg)})</span></dd>
+        <dt>Warmest useful temperature</dt><dd><span class="mono">${tm.txt}</span> <span class="muted small">${tm.v == null ? "" : tm.v >= 295 ? "works uncooled" : tm.v >= 200 ? "thermoelectric cooling" : tm.v >= 77 ? "cryogenic cooling" : "colder than liquid nitrogen"}</span></dd>
+        <dt>At ${fmtInt(dz.T)} K</dt><dd>${ratio < 1 ? `<span style="color:var(--good)">photocurrent wins by ${sci(1 / ratio)}×</span>` : `<span style="color:var(--bad)">dark current wins by ${sci(ratio)}×</span>`}</dd>
+        <dt>Detectivity D*</dt><dd class="mono">${Dstar ? sci(Dstar) + " Jones" : "—"}</dd>
+        <dt>Bandwidth, data rate</dt><dd class="mono">${fmtHz(bw)}, about ${fmtBps(2 * bw)}</dd>
+        ${dv.limitK ? `<dt>Material limit</dt><dd>${esc(dv.limit)} · ${srcLink(dv.limit_src)}</dd>` : ""}`;
+      const intra = m.ranges.some((r) => r.kind === "intraband" && r.role === "detect" && dz.edge >= r.lo / 1.1);
+      if (intra && (dz.srcs.eqe === "src" || dz.srcs.tr === "src")) notes.push("The published EQE and speed come from the interband photodiode near 1,200 nm; intraband devices at this wavelength haven't been characterized as fully, so treat them as placeholders.");
+      if (!mm.sees) notes.push(`Your target (${fmtNm(st.nm)}) is beyond this cutoff, so the device can't see it. Move the cutoff past it or pick another material.`);
+      if (dv.bw && dz.srcs.tr === "src") notes.push(`Response time ${dv.bw.note} (${srcLink(dv.bw.src)}).`);
+      if (dv.eqe && dz.srcs.eqe === "src") notes.push(`EQE from ${srcLink(dv.eqe.src)}${dv.eqe.note ? ": " + esc(dv.eqe.note) : ""}.`);
+      notes.push("The dark current is the detailed-balance floor divided by ERE; real devices add leakage, so treat the warmest useful temperature as a best case.");
+    } else {
+      $("dz-kv").innerHTML = `<dt>Emission peak</dt><dd class="mono">${fmtNm(Math.round(dz.edge))} (${(HC / dz.edge).toFixed(3)} eV)</dd>
+        <dt>Photons out per mW absorbed</dt><dd class="mono">${sci(5.034e12 * 0.8 * dz.edge * dz.plqy / 100)} /s <span class="muted small">at ${fmtInt(dz.plqy)}% PLQY</span></dd>
+        <dt>Light out per mW absorbed</dt><dd class="mono">${(0.8 * dz.plqy / 100).toFixed(2)} mW <span class="muted small">(the rest is the PLQY loss plus the energy step from pump to emission)</span></dd>
+        <dt>Operating temperature</dt><dd>${dv.limitK ? `keep below ${fmtInt(dv.limitK)} K: ${esc(dv.limit)} · ${srcLink(dv.limit_src)}` : "no structural limit in this planner"}${dz.T > (dv.limitK || 1e9) ? ` <b style="color:var(--bad)">Your ${fmtInt(dz.T)} K is above it.</b>` : ""}</dd>`;
+      notes.push("Assumes pump light at 80% of the emission wavelength. Emission dims as dots heat up (thermal quenching); this planner doesn't model that.");
+      if (dv.plqy && dz.srcs.plqy === "src") notes.push(`PLQY from ${srcLink(dv.plqy.src)}.`);
+    }
+    $("dz-note").innerHTML = notes.join(" ");
+    renderLevers(m); renderWT(m, tm);
+    // pill
+    const pill = $("dz-pill");
+    if (st.role === "detect") { pill.className = "pill " + (tm.v == null ? "bad" : tm.v >= 295 ? "good" : tm.v >= 200 ? "warn" : "det"); pill.textContent = tm.v == null ? "Too noisy at any temperature" : tm.v >= 295 ? "Works at room temperature" : `Cool below ${fmtInt(tm.v)} K`; }
+    else { pill.className = "pill neutral"; pill.textContent = `${esc(m.name)} emitter at ${fmtNm(Math.round(dz.edge))}`; }
+    // uses
+    const ctx = { tm, T: dz.T };
+    const res = APPS.map((a) => ({ a, r: useChecks(a, m, ctx) })).filter((x) => x.r);
+    const fits = res.filter((x) => !x.r.wlFail).sort((p, q) => ({ ok: 0, q: 1, no: 2 }[p.r.grade] - { ok: 0, q: 1, no: 2 }[q.r.grade]));
+    const others = res.filter((x) => x.r.wlFail);
+    const gradeTxt = { ok: ["good", "Good fit"], q: ["warn", "Possible"], no: ["bad", "Held back"] };
+    $("dz-uses").innerHTML = fits.length ? fits.map(({ a, r }) => `<li class="use ${r.grade === "ok" ? "good" : ""}"><div class="uh"><span class="un">${esc(a.name)}</span><span class="pill ${gradeTxt[r.grade][0]}">${gradeTxt[r.grade][1]}</span></div>
+      <div class="checks">${r.checks.map((c) => `<span class="ck ${c.c}">${c.c === "ok" ? "✓" : c.c === "no" ? "✕" : "?"} ${esc(c.t)}</span>`).join("")}</div><span class="uw">${esc(a.why)}</span></li>`).join("")
+      : `<li class="muted small">No application in this planner uses ${st.role === "detect" ? "a cutoff" : "emission"} at ${fmtNm(Math.round(dz.edge))}. Try another wavelength.</li>`;
+    $("dz-other-s").textContent = `Other uses and why they don't fit (${others.length})`;
+    $("dz-other-d").hidden = !others.length;
+    $("dz-uses-other").innerHTML = others.map(({ a, r }) => `<li class="use"><div class="uh"><span class="un">${esc(a.name)}</span></div><span class="uw">Wavelength: ${esc(r.why)}.</span></li>`).join("");
+    window.__dz = { dz, tm, model: dzModel(dz.T), fits: fits.map((f) => [f.a.name, f.r.grade]) };
+  }
+  // ---- levers: what controls each setting and how to move it ----
+  function renderLevers(m) {
+    const dv = DV[m.id] || {}; const R = edgeRange(m);
+    const L = (id, html) => { const el = $(id); if (el) el.innerHTML = html; };
+    L("dz-lv-edge", `<span>Set by dot size: bigger dots absorb and emit at longer wavelengths. Size is tuned in synthesis by growth time, temperature and precursor; for Ag₂Se, growth of 1–6 minutes gave dots with about a 10% size spread (${srcLink("sahu2012")}).</span>
+      <span>This material's published range is ${fmtNm(Math.round(R.lo))}–${fmtNm(Math.round(R.hi))}. <b>Past that, size alone won't get you there: choose another material.</b></span>`);
+    L("dz-lv-T", `<span>Set by the cooler you're willing to build in: none (about 295 K), a thermoelectric cooler (down to about 200 K) or a cryocooler (77 K and below). Colder means lower dark current but more power, size and cost.</span>
+      ${dv.limitK ? `<span><b>Material limit:</b> ${esc(dv.limit)} (${srcLink(dv.limit_src)}). That ceiling is fixed by the crystal; no engineering moves it.</span>` : `<span>No structural limit for ${esc(m.name)} is in this planner; ligands and contacts usually fail first.</span>`}`);
+    L("dz-lv-eqe", `<span>EQE = share of light absorbed × share of carriers collected. Both are engineered, not fixed by the material:</span>
+      <span>• <b>Absorb more:</b> a thicker film (as long as carriers can still escape it), a back reflector or optical spacer that passes light through twice, or plasmonic resonators. Plasmonics raised HgTe responsivity 2–3× at 5 µm (${srcLink("tang2018")}).</span>
+      <span>• <b>Collect more:</b> a photodiode with matched transport layers, and interface chemistry. Changing the HgTe device architecture and interface raised room-temperature EQE tenfold, with near-unity internal efficiency when cooled (${srcLink("ackerman2018")}).</span>
+      <span>• <b>Ceiling:</b> 100%, or a bit above in photoconductors with gain, which costs speed.</span>`);
+    L("dz-lv-ere", `<span>ERE is the share of recombination that gives off light, so it measures surface and defect quality. Raise it the same way you'd raise brightness: passivate surfaces with shells or better ligands, and remove the defects that trap carriers. Gold alloying (${srcLink("jacs2021")}) and shorter ligands (${srcLink("nanores2022")}) pushed AgAuSe to 65% and 87% PLQY.</span>
+      <span>• A film's ERE can't beat its PLQY times the share of light that escapes the film, so PLQY is the practical ceiling.</span>
+      <span>• <b>Reciprocity:</b> the same ERE sets a detector's dark current and the efficiency of an LED made from the same film (${srcLink("rau2007")}). A quiet detector and a bright emitter are the same property.</span>
+      <span>• Real devices also leak current through shunts and pinholes. Blocking layers and smaller pixels cut that, but in this model it shows up as a lower ERE.</span>`);
+    L("dz-lv-fov", `<span>Set by the optics you choose. A slower lens (higher f-number) sees less of the warm room, so background current falls by 1/(4F² + 1), but it also collects less signal from a scene. For a laser link the signal comes in a narrow beam, so slow optics cost little.</span>`);
+    L("dz-lv-irr", `<span>Set by the system: transmitter power, beam spread, distance and receiver aperture (the link budget). More signal is often the cheapest fix, but you rarely control it in imaging.</span>`);
+    L("dz-lv-tr", `<span>Engineered through device design:</span>
+      <span>• <b>Photodiode instead of photoconductor:</b> in Ag₂Se, the photoconductor took about 670 µs to fall, and the photodiode about 26 µs to rise and 40 µs to fall (${srcLink("paul2025")}).</span>
+      <span>• <b>Thinner films, smaller pixels, faster carriers:</b> carriers cross the film faster, and smaller pixels have less capacitance (the RC limit). Shorter, more conductive ligands help carriers move.</span>
+      <span>• <b>Trade-off:</b> photoconductive gain buys signal at the cost of speed.</span>`);
+    L("dz-lv-plqy", `<span>Engineered by surface chemistry: shells, ligand choice and composition. Gold alloying raised AgAuSe to 65.3% and shorter ligands to 87.2% (${srcLink("jacs2021")}, ${srcLink("nanores2022")}); fine-tuning composition made Ag₂S dots ten times brighter (${srcLink("ortega2020")}).</span>`);
+  }
+  // ---- what it would take: work backwards from a goal ----
+  function renderWT(m, tm) {
+    const box = $("dz-wt");
+    if (st.role !== "detect") {
+      const ere = Math.pow(10, dz.ere), jd = QE * bbFlux(dz.edge, dz.T) / ere;
+      box.innerHTML = `<h4>What it would take</h4>
+        <p class="small">As a light source driven by current (an LED), the share of electrons that come out as photons is at most the ERE: <b>${dz.ere === 0 ? "100%" : sci(ere * 100) + "%"}</b> at your setting. Run backwards as a detector, the same film would have a dark current of <span class="mono">${fmtJ(jd)}</span> at ${fmtInt(dz.T)} K (${srcLink("rau2007")}).</p>
+        <p class="small">For optically pumped emitters like imaging probes, brightness is the PLQY. ${dz.plqy >= 50 ? '<span class="ok-t">Your PLQY is already in the range of the best silver-based dots.</span>' : `To reach the best published silver-based dots, PLQY needs to rise from ${fmtInt(dz.plqy)}% toward 65–87% (AgAuSe). <button class="apply" type="button" data-set="plqy" data-v="65">Try 65%</button>`}</p>`;
+    } else {
+      const goals = [{ name: "Work uncooled", T: 295 }, { name: "Work with a thermoelectric cooler", T: 200 }];
+      const rows = goals.map((g) => {
+        const mm = dzModel(g.T); const ok = mm.jdark <= mm.jph;
+        if (ok) return `<tr><td>${g.name} (${g.T} K)</td><td colspan="3" class="ok-t">Already met</td></tr>`;
+        const f = mm.jdark / mm.jph; // factor to close
+        const ereNeed = Math.pow(10, dz.ere) * f; const ereOk = ereNeed <= 1;
+        const eqeNeed = dz.eqe * f; const eqeOk = eqeNeed <= 100;
+        const jsigNeed = mm.jdark - mm.jbkg; let irrNeed = null;
+        if (mm.sees && mm.jsig > 0) irrNeed = Math.pow(10, dz.irr) * jsigNeed / mm.jsig;
+        const ereLog = Math.ceil(Math.log10(ereNeed) * 2) / 2;
+        const cell = (ok, txt, key, val) => `<td class="${ok ? "" : "no-t"}">${txt}${ok ? ` <button class="apply" type="button" data-set="${key}" data-v="${val}">Apply</button>` : ""}</td>`;
+        return `<tr><td>${g.name} (${g.T} K)</td>
+          ${cell(ereOk, ereOk ? `ERE ≥ ${ereLog === 0 ? "1" : "10" + sup(ereLog)}` : "ERE would need to exceed 1 (impossible)", "ere", ereLog)}
+          ${cell(eqeOk, eqeOk ? `EQE ≥ ${Math.ceil(eqeNeed)}%` : `EQE ${sci(eqeNeed)}% (impossible)`, "eqe", Math.ceil(eqeNeed))}
+          ${irrNeed != null && isFinite(irrNeed) ? cell(Math.log10(irrNeed) <= 3, `signal ≥ ${sci(irrNeed)} µW/cm²${Math.log10(irrNeed) > 3 ? " (past this planner's range)" : ""}`, "irr", Math.min(3, Math.ceil(Math.log10(irrNeed) * 10) / 10)) : '<td class="muted">signal can\'t help (target beyond cutoff)</td>'}</tr>`;
+      }).join("");
+      const ereNow = Math.pow(10, dz.ere); const plqyCap = (DV[m.id] || {}).plqy ? DV[m.id].plqy.v / 100 : null;
+      box.innerHTML = `<h4>What it would take</h4>
+        <p class="small">Any one of these, holding the others where they are. The material sets the cutoff range and the temperature ceiling; everything in this table is engineering.</p>
+        <div class="tablewrap"><table><thead><tr><th>Goal</th><th>Raise ERE to</th><th>or EQE to</th><th>or the signal to</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <p class="small muted">${plqyCap ? `For scale: the best published PLQY for ${esc(m.name)} is ${fmtInt(plqyCap * 100)}%, and ERE can't beat PLQY times light escape, so ERE near ${sci(plqyCap * 0.1)} is a demanding but not impossible target. ` : ""}Dark current scales as 1/ERE and photocurrent scales with EQE, so a 10× gap closes with 10× more of either.</p>`;
+    }
+    box.querySelectorAll("button.apply").forEach((b) => b.addEventListener("click", () => {
+      const k = b.dataset.set, v = +b.dataset.v; dz[k] = v; dz.srcs[k] = "you"; renderDesign(); }));
+  }
+  function render() { renderTarget(); renderPhys(); renderMats(); renderSel(); renderDesign(); }
+
+  // ---- validation of the bracket model on PbS, shown in the footer ----
+  function validate() {
+    const sz = { anchor_d: 5, anchor_E: moreelsE(5), Eg: 0.41, EgLo: 0.41, EgHi: 0.41 };
+    let ok = true, worst = 0;
+    for (let d = 3.9; d <= 13.3001; d += 0.1) {
+      const t = moreelsE(d), e1 = bracketE(sz, d, 1, 0.41), e2 = bracketE(sz, d, 2, 0.41);
+      if (t < Math.min(e1, e2) - 1e-9 || t > Math.max(e1, e2) + 1e-9) ok = false;
+      worst = Math.max(worst, Math.abs(e1 - e2));
+    }
+    const ag = M.find((x) => x.id === "Ag2Se").size;
+    const p1 = HC / bracketE(ag, ag.check.d, 1, ag.Eg), p2 = HC / bracketE(ag, ag.check.d, 2, ag.Eg);
+    $("val-text").innerHTML = `Checked on PbS, where the true curve is known: anchored at 5 nm, the n = 1 and n = 2 curves ${ok ? "enclose the published curve at every size from 3.9 to 13.3 nm" : "do <b>not</b> fully enclose the published curve"}, at most ${worst.toFixed(2)} eV apart. For Ag₂Se, the model puts 3 nm dots at ${fmtInt(p1)}–${fmtInt(p2)} nm, against the roughly 1,200 nm first exciton Paul et al. (2025) report for dots of about 3 nm.`;
+    window.__irValidation = { ok, worst, ag2se3nm: [p1, p2] };
+  }
+
+  // ---- wiring ----
+  $("presets").innerHTML = D.presets.map((p) => `<button class="chip" type="button" data-nm="${p.nm}" aria-pressed="false">${esc(p.label)}</button>`).join("");
+  $("presets").querySelectorAll(".chip").forEach((c) => c.addEventListener("click", () => { st.nm = +c.dataset.nm; render(); }));
+  document.querySelectorAll(".chip.role").forEach((c) => c.addEventListener("click", () => {
+    st.role = c.dataset.role; document.querySelectorAll(".chip.role").forEach((x) => x.setAttribute("aria-pressed", String(x === c))); render(); }));
+  $("nm-slider").addEventListener("input", (e) => { st.nm = Math.round(toNm(+e.target.value)); render(); });
+  $("nm-input").addEventListener("change", (e) => { const v = +e.target.value; if (v >= 700 && v <= 14000) { st.nm = v; render(); } else renderTarget(); });
+  $("hmf").addEventListener("change", (e) => { st.hmf = e.target.checked; render(); });
+  const used = new Set(); M.forEach((m) => { m.ranges.forEach((r) => used.add(r.src)); m.evidence.forEach((e) => used.add(e.src)); if (m.size) { used.add(m.size.src || m.size.anchor_src); if (m.size.gap_src) used.add(m.size.gap_src); if (m.size.check) used.add(m.size.check.src); } });
+  ["usgs2026", "usgsgold", "usgsarsenic", "ackerman2018", "tang2018", "rau2007"].forEach((k) => used.add(k));
+  Object.values(D.device || {}).forEach((d) => { ["limit_src"].forEach((k) => d[k] && used.add(d[k])); ["bw", "eqe", "plqy"].forEach((k) => d[k] && used.add(d[k].src)); });
+  $("src-list").innerHTML = Object.keys(S).filter((k) => used.has(k)).map((k) => `<li><a href="${esc(S[k].url)}" target="_blank" rel="noopener">${esc(S[k].label)}</a></li>`).join("");
+  // design wiring
+  $("dz-mat").innerHTML = M.map((m) => `<option value="${m.id}">${esc(m.name)}: ${esc(m.full)}</option>`).join("");
+  $("dz-mat").addEventListener("change", (e) => { st.sel = e.target.value; st.selAuto = false; render(); });
+  $("dz-edge").addEventListener("input", (e) => { const m = M.find((x) => x.id === st.sel); const R = edgeRange(m); dz.edge = edgeNm(+e.target.value, R); dz.auto = false; renderDesign(); });
+  $("dz-match").addEventListener("click", () => { dz.auto = true; renderDesign(); });
+  $("dz-T").addEventListener("input", (e) => { dz.T = +e.target.value; renderDesign(); });
+  $("dz-eqe").addEventListener("input", (e) => { dz.eqe = +e.target.value; dz.srcs.eqe = "you"; renderDesign(); });
+  $("dz-ere").addEventListener("input", (e) => { dz.ere = +e.target.value; dz.srcs.ere = "you"; renderDesign(); });
+  $("dz-fov").addEventListener("change", (e) => { dz.fov = +e.target.value; dz.srcs.fov = "you"; renderDesign(); });
+  $("dz-irr").addEventListener("input", (e) => { dz.irr = +e.target.value; dz.srcs.irr = "you"; renderDesign(); });
+  $("dz-tr").addEventListener("input", (e) => { dz.tr = +e.target.value; dz.srcs.tr = "you"; renderDesign(); });
+  $("dz-plqy").addEventListener("input", (e) => { dz.plqy = +e.target.value; dz.srcs.plqy = "you"; renderDesign(); });
+  axisSvg(); validate(); render();
+  window.__ir = { st, reach, moreelsD, bracketD, costPerGram, M, render, dz, dzModel, tMax, bbFlux, renderDesign };
+})();
+</script>
+
+</body></html>
